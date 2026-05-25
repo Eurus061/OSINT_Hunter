@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>先知社区 - 阿里云安全技术社区</title>
+    <link>https://xz.aliyun.com</link>
+    <description>先知社区安全技术文章</description>
+    <item>
+      <title>从零开始分析一个0day漏洞</title>
+      <link>https://xz.aliyun.com/t/12345</link>
+      <description>本文详细记录了作者从发现到分析CVE-2024-5678漏洞的完整过程，包括Fuzzing、PoC编写和利用技巧。</description>
+      <pubDate>Fri, 16 May 2026 07:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>红队实战：域渗透技巧总结</title>
+      <link>https://xz.aliyun.com/t/12346</link>
+      <description>总结红队实战中常用的域渗透技术和工具，包括Kerberoasting、DCSync等攻击手法。</description>
+      <pubDate>Thu, 15 May 2026 11:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}威胁情报猎手{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="ant-layout">
+        <aside class="ant-layout-sider">
+            <div class="logo">
+                <span class="logo-icon">⟡</span>
+                <span class="logo-text">威胁情报猎手</span>
+            </div>
+            <nav class="ant-menu">
+                <a href="/dashboard" class="ant-menu-item {% if active_page == 'dashboard' %}active{% endif %}">
+                    <span class="ant-menu-item-icon">📊</span> 仪表盘
+                </a>
+                <a href="/intel" class="ant-menu-item {% if active_page == 'intel' %}active{% endif %}">
+                    <span class="ant-menu-item-icon">📋</span> 情报列表
+                </a>
+                <a href="/daily-briefing" class="ant-menu-item {% if active_page == 'briefing' %}active{% endif %}">
+                    <span class="ant-menu-item-icon">📰</span> 威胁日报
+                </a>
+                <a href="/schedules" class="ant-menu-item {% if active_page == 'schedules' %}active{% endif %}">
+                    <span class="ant-menu-item-icon">⚙️</span> 调度管理
+                </a>
+                <div class="ant-menu-divider"></div>
+                <a href="/api/v1/stats" class="ant-menu-item" target="_blank">
+                    <span class="ant-menu-item-icon">📈</span> 接口统计
+                </a>
+                <a href="/docs" class="ant-menu-item" target="_blank">
+                    <span class="ant-menu-item-icon">📖</span> 接口文档
+                </a>
+                <a href="/health" class="ant-menu-item" target="_blank">
+                    <span class="ant-menu-item-icon">💚</span> 健康检查
+                </a>
+            </nav>
+            <div class="sider-footer">威胁情报猎手 v1.1.0</div>
+        </aside>
+
+        <div class="ant-layout-content">
+            <header class="ant-layout-header">
+                <h1 class="ant-page-header-title">{% block page_title %}{% endblock %}</h1>
+                <div class="header-widget">
+                    <span class="header-clock" id="current-time"></span>
+                </div>
+            </header>
+            <div class="ant-pro-page-container">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+    <script>
+        function updateTime() {
+            document.getElementById('current-time').textContent =
+                new Date().toLocaleString('zh-CN', { hour12: false });
+        }
+        updateTime();
+        setInterval(updateTime, 30000);
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

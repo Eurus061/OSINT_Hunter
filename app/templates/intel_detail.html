@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title or '情报详情' }}{% endblock %}
+{% block page_title %}情报详情{% endblock %}
+
+{% block content %}
+<div class="ant-card" style="margin-bottom:20px;padding:24px;">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+        <span class="ant-tag ant-tag-{{ item.severity }}">
+            {% if item.severity == 'critical' %}严重
+            {% elif item.severity == 'high' %}高危
+            {% elif item.severity == 'medium' %}中危
+            {% elif item.severity == 'low' %}低危
+            {% else %}{{ item.severity or '未知' }}
+            {% endif %}
+        </span>
+        <span style="color:var(--ink-mute);font-size:13px;">
+            来源: <strong style="color:var(--ink);">{{ item.source_name }}</strong>
+        </span>
+        <span style="color:var(--ink-mute);font-size:13px;">
+            可信度:
+            <strong style="color:var(--ink);">
+                {% if item.confidence == 'high' %}高
+                {% elif item.confidence == 'medium' %}中
+                {% elif item.confidence == 'low' %}低
+                {% else %}{{ item.confidence or '未知' }}
+                {% endif %}
+            </strong>
+        </span>
+        {% if item.attack_type %}
+        <span style="color:var(--ink-mute);font-size:13px;">
+            攻击类型: <strong style="color:var(--ink);">{{ item.attack_type }}</strong>
+        </span>
+        {% endif %}
+        {% if item.published_at %}
+        <span style="color:var(--ink-disabled);font-size:12px;margin-left:auto;font-family:var(--font-mono);">
+            {{ item.published_at.strftime('%Y-%m-%d %H:%M') if item.published_at else '' }}
+        </span>
+        {% endif %}
+    </div>
+
+    <div class="ant-descriptions">
+        <div class="ant-descriptions-item">
+            <div class="ant-descriptions-item-label">标题</div>
+            <div class="ant-descriptions-item-content">{{ item.title or '(无标题)' }}</div>
+        </div>
+        {% if item.summary %}
+        <div class="ant-descriptions-item">
+            <div class="ant-descriptions-item-label">摘要</div>
+            <div class="ant-descriptions-item-content">{{ item.summary }}</div>
+        </div>
+        {% endif %}
+        {% if item.source_url %}
+        <div class="ant-descriptions-item">
+            <div class="ant-descriptions-item-label">原始链接</div>
+            <div class="ant-descriptions-item-content">
+                <a href="{{ item.source_url }}" target="_blank" rel="noopener" class="ant-link-external">{{ item.source_url }}</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="ant-card" style="margin-bottom:20px;">
+    <div class="ant-card-body">
+        <div class="ant-tabs-nav">
+            <button class="ant-tabs-tab active" data-tab="translated">中文翻译</button>
+            <button class="ant-tabs-tab" data-tab="original">原文</button>
+            <button class="ant-tabs-tab" data-tab="analysis">分析摘要</button>
+        </div>
+        <div class="ant-tabs-content active" id="tab-translated">
+            <pre>{{ item.content_zh or '暂无中文翻译' }}</pre>
+        </div>
+        <div class="ant-tabs-content" id="tab-original">
+            <pre>{{ item.content or '暂无原文' }}</pre>
+        </div>
+        <div class="ant-tabs-content" id="tab-analysis">
+            <pre>{{ item.summary or '暂无分析结果。' }}</pre>
+        </div>
+    </div>
+</div>
+
+{% if iocs and iocs|length > 0 %}
+<div class="ant-card" style="margin-bottom:20px;">
+    <div class="ant-card-head">
+        <span class="ant-card-head-title">IOC 指标 ({{ iocs|length }})</span>
+    </div>
+    <div class="ant-card-body" style="padding:0;">
+        <table class="ant-table">
+            <thead>
+                <tr>
+                    <th>类型</th>
+                    <th>值</th>
+                    <th>置信度</th>
+                    <th>上下文</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ioc in iocs %}
+                <tr>
+                    <td><span class="ant-tag-ioc">{{ ioc.ioc_type }}</span></td>
+                    <td><code class="ant-ioc-value">{{ ioc.value }}</code></td>
+                    <td>{{ ioc.confidence }}</td>
+                    <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ ioc.context or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div style="margin-top:20px;">
+    <a href="/intel" class="ant-btn ant-btn-default">← 返回列表</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Tab switching
+document.querySelectorAll('.ant-tabs-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+        const tabName = this.dataset.tab;
+        document.querySelectorAll('.ant-tabs-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.ant-tabs-content').forEach(c => c.classList.remove('active'));
+        this.classList.add('active');
+        const content = document.getElementById('tab-' + tabName);
+        if (content) content.classList.add('active');
+    });
+});
+</script>
+{% endblock %}

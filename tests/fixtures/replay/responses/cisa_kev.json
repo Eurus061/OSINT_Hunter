@@ -1,0 +1,44 @@
+{
+  "title": "CISA Known Exploited Vulnerabilities Catalog",
+  "catalogVersion": "2026.05.17",
+  "dateReleased": "2026-05-17T10:00:00Z",
+  "count": 3,
+  "vulnerabilities": [
+    {
+      "cveID": "CVE-2024-1234",
+      "vendorProject": "Microsoft",
+      "product": "Windows Kernel",
+      "vulnerabilityName": "Windows Kernel Remote Code Execution",
+      "dateAdded": "2026-05-15",
+      "shortDescription": "A remote code execution vulnerability exists in Microsoft Windows Kernel that allows attackers to execute arbitrary code.",
+      "requiredAction": "Apply patches per vendor instructions by 2026-06-05",
+      "dueDate": "2026-06-05",
+      "knownRansomwareCampaignUse": "Known",
+      "notes": "https://msrc.microsoft.com/update-guide/CVE-2024-1234"
+    },
+    {
+      "cveID": "CVE-2024-5678",
+      "vendorProject": "Apache",
+      "product": "Log4j",
+      "vulnerabilityName": "Log4j JNDI Injection",
+      "dateAdded": "2026-05-14",
+      "shortDescription": "JNDI injection vulnerability in Apache Log4j allows remote code execution.",
+      "requiredAction": "Update to Log4j 2.17.1 or later by 2026-06-04",
+      "dueDate": "2026-06-04",
+      "knownRansomwareCampaignUse": "Known",
+      "notes": "https://logging.apache.org/log4j/2.x/security.html"
+    },
+    {
+      "cveID": "CVE-2024-9012",
+      "vendorProject": "Cisco",
+      "product": "IOS XE",
+      "vulnerabilityName": "Cisco IOS XE Privilege Escalation",
+      "dateAdded": "2026-05-10",
+      "shortDescription": "Privilege escalation vulnerability in Cisco IOS XE Web UI.",
+      "requiredAction": "Apply vendor patches by 2026-05-31",
+      "dueDate": "2026-05-31",
+      "knownRansomwareCampaignUse": "Unknown",
+      "notes": ""
+    }
+  ]
+}

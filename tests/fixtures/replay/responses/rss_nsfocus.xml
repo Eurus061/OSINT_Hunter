@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>NSFOCUS - 绿盟科技安全研究</title>
+    <link>https://blog.nsfocus.net</link>
+    <description>绿盟科技安全研究博客</description>
+    <item>
+      <title>CVE-2024-1234 漏洞深度分析与防护建议</title>
+      <link>https://blog.nsfocus.net/cve-2024-1234-analysis/</link>
+      <description>本文对CVE-2024-1234 Windows内核远程代码执行漏洞进行了深入分析，包括漏洞原理、利用方式和防护措施。</description>
+      <pubDate>Fri, 16 May 2026 09:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>DDoS攻击态势：2026年4月观测报告</title>
+      <link>https://blog.nsfocus.net/ddos-report-apr-2026/</link>
+      <description>2026年4月DDoS攻击频率较3月上升15%，攻击峰值流量达到1.2Tbps。</description>
+      <pubDate>Thu, 15 May 2026 12:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

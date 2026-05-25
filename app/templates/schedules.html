@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}调度管理{% endblock %}
+{% block page_title %}调度管理{% endblock %}
+
+{% block content %}
+<!-- 爬取调度 -->
+<div class="ant-card" style="margin-bottom:24px;">
+    <div class="ant-card-head">
+        <span class="ant-card-head-title">定时爬取调度</span>
+        <button class="ant-btn ant-btn-primary ant-btn-sm" onclick="showCrawlModal()">+ 新建爬取任务</button>
+    </div>
+    <div style="padding:12px 20px;border-bottom:1px solid var(--border-hairline);font-size:12px;color:var(--ink-mute);">
+        手动触发时默认抓取最近 24 小时的最新威胁情报，用于补采当日数据；定时调度仍按已配置的时间范围执行。
+    </div>
+    <div class="ant-card-body" style="padding:0;">
+        <table class="ant-table" style="table-layout:auto;">
+            <thead>
+                <tr>
+                    <th style="width:160px;">名称</th>
+                    <th>关键字</th>
+                    <th style="width:80px;">间隔</th>
+                    <th style="width:80px;">时间范围</th>
+                    <th style="width:80px;">状态</th>
+                    <th style="width:140px;">上次运行</th>
+                    <th style="width:180px;">操作</th>
+                </tr>
+            </thead>
+            <tbody id="crawl-schedules-tbody">
+                <tr><td colspan="7"><div class="ant-empty"><p class="ant-empty-description">加载中...</p></div></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 日报推送调度 -->
+<div class="ant-card" style="margin-bottom:24px;">
+    <div class="ant-card-head">
+        <span class="ant-card-head-title">日报推送调度</span>
+        <button class="ant-btn ant-btn-primary ant-btn-sm" onclick="showBriefingModal()">+ 新建推送任务</button>
+    </div>
+    <div class="ant-card-body" style="padding:0;">
+        <table class="ant-table" style="table-layout:auto;">
+            <thead>
+                <tr>
+                    <th style="width:160px;">名称</th>
+                    <th style="width:100px;">推送时间</th>
+                    <th style="width:200px;">Webhook 地址</th>
+                    <th style="width:80px;">状态</th>
+                    <th style="width:140px;">上次推送</th>
+                    <th style="width:180px;">操作</th>
+                </tr>
+            </thead>
+            <tbody id="briefing-schedules-tbody">
+                <tr><td colspan="6"><div class="ant-empty"><p class="ant-empty-description">加载中...</p></div></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Crawl Schedule Modal -->
+<div class="ant-modal-mask" id="crawl-modal-mask" style="display:none;" onclick="closeCrawlModal(event)">
+    <div class="ant-modal" onclick="event.stopPropagation()">
+        <div class="ant-modal-header">
+            <span class="ant-modal-title" id="crawl-modal-title">新建爬取任务</span>
+            <button class="ant-modal-close" onclick="closeCrawlModal()">✕</button>
+        </div>
+        <div class="ant-modal-body">
+            <input type="hidden" id="crawl-edit-id">
+            <div class="ant-form-item">
+                <label class="ant-form-item-label required">任务名称</label>
+                <input class="ant-input" type="text" id="crawl-name" placeholder="如: 常规威胁监控">
+            </div>
+            <div class="ant-form-item">
+                <label class="ant-form-item-label required">关键词（逗号分隔）</label>
+                <input class="ant-input" type="text" id="crawl-keywords-input" placeholder="如：漏洞, CVE exploit, APT attack">
+            </div>
+            <div class="ant-form-item">
+                <label class="ant-form-item-label">爬取间隔 (分钟)</label>
+                <input class="ant-input" type="number" id="crawl-interval" value="120" min="10" max="1440">
+            </div>
+            <div class="ant-form-item">
+                <label class="ant-form-item-label">时间范围</label>
+                <select class="ant-select" id="crawl-time-range-input" style="width:100%;">
+                    <option value="6h">最近 6 小时</option>
+                    <option value="24h" selected>最近 24 小时</option>
+                    <option value="7d">最近 7 天</option>
+                    <option value="30d">最近 30 天</option>
+                </select>
+            </div>
+            <div class="ant-form-item">
+                <label class="ant-form-item-label">目标类型</label>
+                <select class="ant-select" id="crawl-target-type" style="width:100%;">
+                    <option value="all">全部</option>
+                    <option value="ioc">IOC 指标</option>
+                    <option value="ttp">TTP 战术</option>
+                    <option value="event">威胁事件</option>
+                </select>
+            </div>
+            <div class="ant-form-item">
+                <label class="ant-form-item-label">
+                    <input type="checkbox" id="crawl-enabled" checked style="margin-right:6px;"> 启用
+                </label>
+            </div>
+        </div>
+        <div class="ant-modal-footer">
+            <button class="ant-btn ant-btn-default" onclick="closeCrawlModal()">取消</button>
+            <button class="ant-btn ant-btn-primary" onclick="saveCrawlSchedule()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- Briefing Schedule Modal -->
+<div class="ant-modal-mask" id="briefing-modal-mask" style="display:none;" onclick="closeBriefingModal(event)">
+    <div class="ant-modal" onclick="event.stopPropagation()">
+        <div class="ant-modal-header">
+            <span class="ant-modal-title" id="briefing-modal-title">新建推送任务</span>
+            <button class="ant-modal-close" onclick="closeBriefingModal()">✕</button>
+        </div>
+        <div class="ant-modal-body">
+            <input type="hidden" id="briefing-edit-id">
+            <div class="ant-form-item">
+                <label class="ant-form-item-label required">任务名称</label>
+                <input class="ant-input" type="text" id="briefing-name" placeholder="如: 早间日报">
+            </div>
+            <div class="ant-form-item">
+                <label class="ant-form-item-label required">推送时间</label>
+                <input class="ant-input" type="time" id="briefing-push-time" value="09:00">
+            </div>
+            <div class="ant-form-item">
+                <label class="ant-form-item-label">飞书 Webhook 地址</label>
+                <input class="ant-input" type="text" id="briefing-webhook" placeholder="留空使用全局配置">
+            </div>
+            <div class="ant-form-item">
+                <label class="ant-form-item-label">
+                    <input type="checkbox" id="briefing-enabled" checked style="margin-right:6px;"> 启用
+                </label>
+            </div>
+        </div>
+        <div class="ant-modal-footer">
+            <button class="ant-btn ant-btn-default" onclick="closeBriefingModal()">取消</button>
+            <button class="ant-btn ant-btn-primary" onclick="saveBriefingSchedule()">保存</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/schedules.js"></script>
+{% endblock %}

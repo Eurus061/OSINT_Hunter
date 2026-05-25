@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}威胁情报工作台{% endblock %}
+{% block page_title %}威胁情报工作台{% endblock %}
+
+{% block content %}
+<div class="hero-gradient" style="margin-bottom:24px;"></div>
+
+<div class="ant-card crawl-panel" style="margin-bottom:20px;">
+    <div class="ant-card-head">
+        <span class="ant-card-head-title">情报抓取中心</span>
+    </div>
+    <div class="ant-card-body">
+        <div class="crawl-section">
+            <div class="crawl-section-title">一键抓取今日最新情报</div>
+            <div class="crawl-section-desc">自动使用内置高价值威胁主题，从最近 24 小时范围内抓取当日最新情报，无需手动配置。</div>
+            <div class="crawl-actions">
+                <button class="ant-btn ant-btn-primary" id="crawl-latest-btn" onclick="triggerLatestCrawl()">
+                    一键抓取今日最新情报
+                </button>
+                <span class="crawl-inline-tip">适合日常巡检、晨会通报和快速补采。</span>
+            </div>
+        </div>
+
+        <hr class="ant-divider">
+
+        <div class="crawl-section">
+            <div class="crawl-section-title">自定义关键词抓取</div>
+            <div class="crawl-section-desc">支持多关键词组合与逻辑条件设置，面向漏洞、APT、供应链、勒索等定向情报搜集场景。</div>
+
+            <div class="crawl-presets">
+                <button class="crawl-preset-btn" data-keywords="漏洞,CVE,exploit">漏洞预警</button>
+                <button class="crawl-preset-btn" data-keywords="勒索软件,ransomware,extortion">勒索软件</button>
+                <button class="crawl-preset-btn" data-keywords="APT,advanced persistent threat,state-sponsored">APT 攻击</button>
+                <button class="crawl-preset-btn" data-keywords="数据泄露,data breach,data leak">数据泄露</button>
+                <button class="crawl-preset-btn" data-keywords="钓鱼,phishing,social engineering">钓鱼攻击</button>
+                <button class="crawl-preset-btn" data-keywords="恶意软件,malware,botnet,C2">恶意软件</button>
+            </div>
+
+            <div class="crawl-custom-row">
+                <input class="ant-input" type="text" id="crawl-keywords"
+                       placeholder="请输入关键词，使用逗号分隔，例如：漏洞,CVE-2025,Fortinet"
+                       style="flex:1; min-width:260px;">
+                <select class="ant-select" id="crawl-keyword-logic" style="width:140px;">
+                    <option value="any" selected>匹配任一关键词</option>
+                    <option value="all">同时匹配全部</option>
+                </select>
+                <select class="ant-select" id="crawl-time-range" style="width:140px;">
+                    <option value="24h" selected>最近 24 小时</option>
+                    <option value="7d">最近 7 天</option>
+                    <option value="30d">最近 30 天</option>
+                </select>
+            </div>
+
+            <div class="keyword-chip-list" id="keyword-chip-list" style="display:none;"></div>
+
+            <div class="crawl-actions" style="margin-top:12px;">
+                <button class="ant-btn ant-btn-primary" id="crawl-start-btn" onclick="triggerCustomCrawl()">
+                    按关键词抓取
+                </button>
+                <button class="ant-btn ant-btn-default" onclick="clearKeywordConfig()">
+                    清空配置
+                </button>
+                <span class="crawl-inline-tip">当选择“同时匹配全部”时，系统会在抓取结果中自动筛出同时命中全部关键词的内容。</span>
+            </div>
+        </div>
+
+        <div class="crawl-status-bar" id="crawl-status-bar" style="display:none;">
+            <span id="crawl-status-icon"></span>
+            <span id="crawl-status-text"></span>
+            <div class="crawl-status-actions" id="crawl-status-actions"></div>
+        </div>
+
+        <div id="recent-tasks-container" style="margin-top:14px;display:none;">
+            <div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:8px;">最近任务</div>
+            <table class="ant-table" style="table-layout:auto;">
+                <thead>
+                    <tr>
+                        <th style="width:130px;">时间</th>
+                        <th>任务说明</th>
+                        <th style="width:60px;">新增</th>
+                        <th style="width:90px;">状态</th>
+                    </tr>
+                </thead>
+                <tbody id="recent-tasks-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="ant-statistic-row">
+    <div class="ant-card-statistic">
+        <div class="ant-statistic-title">情报总量</div>
+        <div class="ant-statistic-value">{{ stats.total }}</div>
+    </div>
+    <div class="ant-card-statistic statistic-critical">
+        <div class="ant-statistic-title">严重威胁</div>
+        <div class="ant-statistic-value">{{ stats.critical }}</div>
+        <div class="ant-statistic-suffix">需立即处置</div>
+    </div>
+    <div class="ant-card-statistic statistic-high">
+        <div class="ant-statistic-title">高危威胁</div>
+        <div class="ant-statistic-value">{{ stats.high }}</div>
+        <div class="ant-statistic-suffix">建议优先排查</div>
+    </div>
+    <div class="ant-card-statistic statistic-success">
+        <div class="ant-statistic-title">今日新增</div>
+        <div class="ant-statistic-value">{{ stats.today_new }}</div>
+        <div class="ant-statistic-suffix">{{ today_date }}</div>
+    </div>
+</div>
+
+<div class="ant-charts-row">
+    <div class="ant-card">
+        <div class="ant-card-head">
+            <span class="ant-card-head-title">近 7 天威胁趋势</span>
+        </div>
+        <div class="ant-card-body">
+            <canvas id="trendChart" style="height:240px;"></canvas>
+        </div>
+    </div>
+    <div class="ant-card">
+        <div class="ant-card-head">
+            <span class="ant-card-head-title">严重度分布</span>
+        </div>
+        <div class="ant-card-body">
+            <canvas id="severityChart" style="height:200px;"></canvas>
+        </div>
+    </div>
+    <div class="ant-card">
+        <div class="ant-card-head">
+            <span class="ant-card-head-title">来源分布</span>
+        </div>
+        <div class="ant-card-body">
+            <canvas id="sourceChart" style="height:200px;"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="ant-table-wrapper">
+    <div class="ant-table-header">
+        <h3>最新威胁情报</h3>
+        <a href="/intel" class="ant-btn ant-btn-default ant-btn-sm">查看全部</a>
+    </div>
+    <table class="ant-table">
+        <thead>
+            <tr>
+                <th>标题</th>
+                <th>来源</th>
+                <th>严重度</th>
+                <th>可信度</th>
+                <th>攻击类型</th>
+                <th>时间</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if recent_items %}
+            {% for item in recent_items %}
+            <tr class="clickable" onclick="window.location.href='/intel/{{ item.id }}'">
+                <td class="ant-table-cell-ellipsis">
+                    <a href="/intel/{{ item.id }}">{{ item.title or '(无标题)' }}</a>
+                </td>
+                <td>{{ item.source_name }}</td>
+                <td>
+                    <span class="ant-tag ant-tag-{{ item.severity }}">
+                        {% if item.severity == 'critical' %}严重
+                        {% elif item.severity == 'high' %}高危
+                        {% elif item.severity == 'medium' %}中危
+                        {% elif item.severity == 'low' %}低危
+                        {% else %}{{ item.severity or '未知' }}
+                        {% endif %}
+                    </span>
+                </td>
+                <td>
+                    {% if item.confidence == 'high' %}高
+                    {% elif item.confidence == 'medium' %}中
+                    {% elif item.confidence == 'low' %}低
+                    {% else %}{{ item.confidence or '未知' }}
+                    {% endif %}
+                </td>
+                <td>{{ item.attack_type or '-' }}</td>
+                <td>{{ item.created_at.strftime('%m-%d %H:%M') if item.created_at else '' }}</td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="6">
+                    <div class="ant-empty">
+                        <div class="ant-empty-image">—</div>
+                        <p class="ant-empty-description">暂无威胁情报数据</p>
+                        <p style="font-size:12px;margin-top:4px;">请先启动抓取任务收集情报</p>
+                    </div>
+                </td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

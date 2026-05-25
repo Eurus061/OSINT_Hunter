@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSINT Hunter LC — 项目架构说明</title>
+<style>
+  :root {
+    --ink: #171717;
+    --body: #4d4d4d;
+    --mute: #888888;
+    --hairline: #ebebeb;
+    --hairline-strong: #a1a1a1;
+    --canvas: #ffffff;
+    --canvas-soft: #fafafa;
+    --canvas-soft-2: #f5f5f5;
+    --link: #0070f3;
+    --link-deep: #0761d1;
+    --link-bg-soft: #d3e5ff;
+    --success: #0070f3;
+    --error: #ee0000;
+    --warning: #f5a623;
+    --violet: #7928ca;
+    --cyan: #50e3c2;
+    --highlight-pink: #ff0080;
+    --highlight-magenta: #eb367f;
+    --gradient-develop-start: #007cf0;
+    --gradient-develop-end: #00dfd8;
+    --gradient-preview-start: #7928ca;
+    --gradient-preview-end: #ff0080;
+    --gradient-ship-start: #ff4d4d;
+    --gradient-ship-end: #f9cb28;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', 'Geist', system-ui, -apple-system, sans-serif;
+    background: var(--canvas-soft);
+    color: var(--ink);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: sticky; top:0; z-index:100;
+    backdrop-filter: blur(16px);
+    background: rgba(255,255,255,0.92);
+    border-bottom: 1px solid var(--hairline);
+    padding: 0 24px;
+    display: flex; align-items:center; gap:24px;
+    overflow-x: auto;
+  }
+  nav a {
+    color: var(--body); text-decoration: none;
+    font-size: 13px; font-weight: 500;
+    padding: 14px 0; border-bottom: 2px solid transparent;
+    white-space: nowrap; transition: 0.2s;
+  }
+  nav a:hover, nav a.active { color: var(--link); border-bottom-color: var(--link); }
+
+  /* ── Hero ── */
+  .hero {
+    background: var(--canvas);
+    padding: 96px 24px 64px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -20%; right: -20%; bottom: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 30% 20%, rgba(0,124,240,0.12) 0%, transparent 50%),
+      radial-gradient(ellipse 60% 60% at 70% 40%, rgba(121,40,202,0.10) 0%, transparent 50%),
+      radial-gradient(ellipse 70% 50% at 50% 60%, rgba(255,0,128,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse 50% 50% at 80% 80%, rgba(249,203,40,0.06) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  .hero h1 {
+    font-size: 48px;
+    font-weight: 600;
+    letter-spacing: -2.4px;
+    line-height: 1;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .hero .subtitle {
+    font-size: 18px;
+    color: var(--body);
+    font-weight: 400;
+    max-width: 640px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .hero .badge-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 24px;
+    flex-wrap: wrap;
+    position: relative;
+  }
+  .badge {
+    font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    padding: 2px 10px;
+    border-radius: 100px;
+    background: var(--canvas-soft-2);
+    color: var(--body);
+    border: 1px solid var(--hairline);
+  }
+  .badge.accent {
+    background: var(--link-bg-soft);
+    color: var(--link-deep);
+    border-color: var(--link-bg-soft);
+  }
+
+  /* ── Container ── */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ── Section ── */
+  .section {
+    padding: 64px 0;
+  }
+  .section + .section {
+    border-top: 1px solid var(--hairline);
+  }
+  .section-header {
+    margin-bottom: 40px;
+  }
+  .section-header h2 {
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -1.28px;
+    line-height: 1.25;
+    margin-bottom: 8px;
+  }
+  .section-header p {
+    font-size: 16px;
+    color: var(--body);
+    max-width: 680px;
+  }
+  .eyebrow {
+    font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--mute);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+
+  /* ── Grid ── */
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+  }
+  @media (max-width: 768px) {
+    .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 32px; letter-spacing: -1.28px; }
+    .section-header h2 { font-size: 24px; }
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0px 1px 1px rgba(0,0,0,0.02), 0px 2px 2px rgba(0,0,0,0.04);
+  }
+  .card h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .card p, .card li {
+    font-size: 14px;
+    color: var(--body);
+    line-height: 1.6;
+  }
+  .card ul { padding-left: 18px; margin-top: 8px; }
+  .card li { margin-bottom: 4px; }
+
+  .card.dark {
+    background: var(--ink);
+    color: var(--canvas);
+    border-color: var(--ink);
+  }
+  .card.dark h3 { color: var(--canvas); }
+  .card.dark p, .card.dark li { color: rgba(255,255,255,0.7); }
+
+  .card-icon {
+    width: 40px; height: 40px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    margin-bottom: 16px;
+  }
+
+  /* ── Pipeline Flow ── */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    padding: 24px 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .pipe-node {
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    padding: 16px 24px;
+    text-align: center;
+    min-width: 120px;
+    box-shadow: 0px 1px 1px rgba(0,0,0,0.02), 0px 2px 2px rgba(0,0,0,0.04);
+  }
+  .pipe-node.start { border-left: 3px solid var(--cyan); }
+  .pipe-node.end   { border-right: 3px solid var(--highlight-magenta); }
+  .pipe-node .name {
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .pipe-node .desc {
+    font-size: 12px;
+    color: var(--mute);
+    margin-top: 4px;
+  }
+  .pipe-arrow {
+    font-size: 20px;
+    color: var(--hairline-strong);
+    margin: 0 8px;
+    font-weight: 300;
+  }
+
+  /* ── Code block ── */
+  .code-block {
+    background: var(--ink);
+    color: #e0e0e0;
+    font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    padding: 20px 24px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin-top: 16px;
+  }
+  .code-block .kw  { color: #569cd6; }
+  .code-block .str { color: #ce9178; }
+  .code-block .fn  { color: #dcdcaa; }
+  .code-block .cmt { color: #6a9955; }
+  .code-block .cls { color: #4ec9b0; }
+
+  /* ── Table ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin-top: 16px;
+  }
+  th {
+    font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    color: var(--mute);
+    padding: 10px 16px;
+    text-align: left;
+    background: var(--canvas-soft-2);
+    border-bottom: 1px solid var(--hairline);
+  }
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--body);
+  }
+  tr:last-child td { border-bottom: none; }
+
+  /* ── Stat row ── */
+  .stat-row {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    flex: 1;
+    min-width: 140px;
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+  }
+  .stat .num {
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.96px;
+    line-height: 1;
+  }
+  .stat .label {
+    font-size: 13px;
+    color: var(--mute);
+    margin-top: 6px;
+  }
+
+  /* ── Directory tree ── */
+  .dir-tree {
+    font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--body);
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-top: 16px;
+    overflow-x: auto;
+  }
+  .dir-tree .dir { color: var(--link); }
+  .dir-tree .file { color: var(--body); }
+  .dir-tree .cmt { color: var(--mute); }
+
+  /* ── Tag ── */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 1px 8px;
+    border-radius: 100px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .tag.python   { background: #e3f2fd; color: #1565c0; }
+  .tag.llm      { background: #f3e5f5; color: #7b1fa2; }
+  .tag.async    { background: #e8f5e9; color: #2e7d32; }
+  .tag.db       { background: #fff3e0; color: #e65100; }
+  .tag.frontend { background: #fce4ec; color: #c62828; }
+
+  /* ── Footer ── */
+  .footer {
+    border-top: 1px solid var(--hairline);
+    padding: 32px 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--mute);
+  }
+
+  .module-link {
+    font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--link);
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ NAV ═══ -->
+<nav>
+  <a href="#hero" class="active">概览</a>
+  <a href="#structure">目录结构</a>
+  <a href="#architecture">核心架构</a>
+  <a href="#collector">采集引擎</a>
+  <a href="#normalizer">标准化</a>
+  <a href="#llm">LLM 层</a>
+  <a href="#data">数据层</a>
+  <a href="#scheduler">调度</a>
+  <a href="#api">API</a>
+  <a href="#feishu">飞书</a>
+  <a href="#replay">回放测试</a>
+  <a href="#flow">数据流</a>
+  <a href="#decisions">设计决策</a>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<header class="hero">
+  <h1>OSINT Hunter LC</h1>
+  <p class="subtitle">
+    基于 LangGraph 的自动化威胁情报采集、翻译、分析与分发系统。
+    多源并发爬取 → LLM 深度分析 → 报告生成 → 飞书推送，全链路自动化。
+  </p>
+  <div class="badge-row">
+    <span class="badge accent">v1.1.0</span>
+    <span class="badge">Python 3.12</span>
+    <span class="badge">FastAPI</span>
+    <span class="badge">LangGraph</span>
+    <span class="badge">DeepSeek LLM</span>
+    <span class="badge">SQLAlchemy Async</span>
+    <span class="badge">Scrapling</span>
+  </div>
+</header>
+
+<!-- ═══ 项目统计 ═══ -->
+<div class="section" style="padding-bottom: 32px;">
+  <div class="container">
+    <div class="stat-row">
+      <div class="stat">
+        <div class="num" style="color: var(--link);">11+</div>
+        <div class="label">情报来源</div>
+      </div>
+      <div class="stat">
+        <div class="num" style="color: var(--violet);">6</div>
+        <div class="label">LangGraph 节点</div>
+      </div>
+      <div class="stat">
+        <div class="num" style="color: var(--cyan);">25+</div>
+        <div class="label">REST API 端点</div>
+      </div>
+      <div class="stat">
+        <div class="num" style="color: var(--highlight-magenta);">~50</div>
+        <div class="label">源文件 (.py)</div>
+      </div>
+      <div class="stat">
+        <div class="num" style="color: var(--warning);">3m</div>
+        <div class="label">每任务平均耗时</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 1. 目录结构 ═══ -->
+<div class="section" id="structure" style="padding-top: 0;">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Project Structure</div>
+      <h2>项目目录结构</h2>
+    </div>
+    <div class="dir-tree">
+<span class="dir">osint-hunter-lc/</span>
+├── <span class="dir">app/</span>                          <span class="cmt"># 主应用包</span>
+│   ├── <span class="file">main.py</span>                  <span class="cmt"># FastAPI 入口 + CLI、路由、生命周期管理</span>
+│   ├── <span class="file">config.py</span>                <span class="cmt"># pydantic-settings 配置 (.env 驱动)</span>
+│   ├── <span class="file">state.py</span>                 <span class="cmt"># LangGraph AgentState (TypedDict 共享状态)</span>
+│   ├── <span class="file">graph.py</span>                 <span class="cmt"># LangGraph StateGraph 编排 (build_graph + 编译)</span>
+│   ├── <span class="file">scheduler.py</span>             <span class="cmt"># APScheduler 定时任务管理</span>
+│   ├── <span class="dir">collector/</span>               <span class="cmt"># ── 情报采集层 ──</span>
+│   │   ├── <span class="file">base.py</span>              <span class="cmt"># 抽象基类 SourceConnector + RawIntelItem 数据模型</span>
+│   │   ├── <span class="file">engine.py</span>            <span class="cmt"># ScraplingEngine — 并发源编排 + 默认源注册</span>
+│   │   ├── <span class="file">scrapling_base.py</span>    <span class="cmt"># BaseIntelSource — Scrapling HTTP + lxml 解析基类</span>
+│   │   └── <span class="dir">sources/</span>             <span class="cmt"># 11 个情报源实现</span>
+│   │       ├── cisa_kev.py, nvd.py                          <span class="cmt"># 漏洞数据库</span>
+│   │       ├── thehackernews.py, bleepingcomputer.py        <span class="cmt"># 安全新闻</span>
+│   │       ├── hackread.py, circleid.py                     <span class="cmt"># 安全博客</span>
+│   │       ├── cisco_rss.py, msrc_rss.py                    <span class="cmt"># 厂商安全公告</span>
+│   │       ├── fortiguard.py, talosintelligence.py          <span class="cmt"># 威胁情报厂商</span>
+│   │       ├── unit42.py                                    <span class="cmt"># Palo Alto Unit 42</span>
+│   │       ├── generic_rss.py                               <span class="cmt"># 通用 RSS 基类 (旧架构)</span>
+│   │       └── generic_web.py, recordedfuture.py, ...       <span class="cmt"># 其他源</span>
+│   ├── <span class="dir">nodes/</span>                   <span class="cmt"># ── LangGraph 流水线节点 ──</span>
+│   │   ├── <span class="file">crawl_node.py</span>        <span class="cmt"># 节点1: 多源并发爬取 (ScraplingEngine)</span>
+│   │   ├── <span class="file">normalize_node.py</span>    <span class="cmt"># 节点2: 去重 + 清洗 + IOC 提取 + 条件路由</span>
+│   │   ├── <span class="file">translate_node.py</span>    <span class="cmt"># 节点3: LLM 翻译 (EN→ZH)</span>
+│   │   ├── <span class="file">analyze_node.py</span>      <span class="cmt"># 节点4: LLM 结构化提取 + 批量综合分析</span>
+│   │   ├── <span class="file">report_node.py</span>       <span class="cmt"># 节点5: 报告生成 + 数据入库</span>
+│   │   └── <span class="file">finish_node.py</span>       <span class="cmt"># 提前终止处理器 (无数据/错误)</span>
+│   ├── <span class="dir">normalizer/</span>              <span class="cmt"># ── 数据标准化 ──</span>
+│   │   ├── <span class="file">cleaner.py</span>           <span class="cmt"># HTML 标签清洗 + 文本规范化</span>
+│   │   ├── <span class="file">dedup.py</span>             <span class="cmt"># URL 去重 + SimHash 近似去重 (Hamming ≤3)</span>
+│   │   ├── <span class="file">extractor.py</span>         <span class="cmt"># 正则 IOC 提取 (IP/Domain/URL/Hash/CVE/Email)</span>
+│   │   └── <span class="file">benign_domains.py</span>    <span class="cmt"># ~500 良性域名白名单 (排除噪声 IOC)</span>
+│   ├── <span class="dir">llm/</span>                     <span class="cmt"># ── LLM 集成层 ──</span>
+│   │   ├── <span class="file">chat_models.py</span>       <span class="cmt"># DeepSeekLLM 封装 (限流/重试/缓存/JSON模式)</span>
+│   │   └── <span class="file">prompts.py</span>           <span class="cmt"># System prompts + 结构化提取/分析/报告模板</span>
+│   ├── <span class="dir">database/</span>                <span class="cmt"># ── 数据持久化 ──</span>
+│   │   ├── <span class="file">models.py</span>            <span class="cmt"># SQLAlchemy ORM: Task, IntelItem, IOC, CrawlSchedule, BriefingSchedule</span>
+│   │   ├── <span class="file">engine.py</span>            <span class="cmt"># AsyncEngine + AsyncSession 工厂</span>
+│   │   └── <span class="file">crud.py</span>              <span class="cmt"># CRUD 操作 + 统计查询 + FTS5 全文搜索</span>
+│   ├── <span class="dir">replay/</span>                  <span class="cmt"># ── 回放测试系统 ──</span>
+│   │   ├── <span class="file">trace.py</span>             <span class="cmt"># Pydantic 数据模型: HTTP/LLM/Node/Clock 记录</span>
+│   │   ├── <span class="file">orchestrator.py</span>      <span class="cmt"># ReplayOrchestrator (录制/回放/对比三模式)</span>
+│   │   ├── <span class="file">store.py</span>             <span class="cmt"># JSON Lines 持久化读写</span>
+│   │   ├── <span class="file">diff.py</span>              <span class="cmt"># 三级回归检测: Exact → Structural → Drift</span>
+│   │   └── <span class="dir">interceptors/</span>        <span class="cmt"># Mock 拦截器</span>
+│   │       ├── http.py, llm.py, clock.py, filesystem.py
+│   ├── <span class="dir">webhooks/</span>                <span class="cmt"># ── 外部集成 ──</span>
+│   │   └── <span class="file">feishu.py</span>            <span class="cmt"># 飞书 Webhook 日报推送 (卡片消息 + 签名)</span>
+│   ├── <span class="dir">tools/</span>                   <span class="cmt"># ── LangChain 工具定义 ──</span>
+│   │   ├── crawl_tool.py, normalize_tool.py, report_tool.py
+│   ├── <span class="dir">templates/</span>               <span class="cmt"># Jinja2 模板 (Dashboard/Intel/日程/日报页面)</span>
+│   └── <span class="dir">static/</span>                  <span class="cmt"># CSS/JS 静态资源</span>
+├── <span class="dir">tests/</span>                       <span class="cmt"># Pytest 测试套件 (16 测试模块)</span>
+├── <span class="dir">data/</span>                        <span class="cmt"># 运行时数据: osint.db, cache/, reports/, logs/</span>
+├── <span class="file">.env</span>                         <span class="cmt"># 环境变量配置</span>
+├── <span class="file">DESIGN.md</span>                    <span class="cmt"># Vercel 风格设计系统规范</span>
+└── <span class="file">TEST_REPORT.md</span>               <span class="cmt"># 完整功能测试报告</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 2. 核心架构 ═══ -->
+<div class="section" id="architecture">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Core Architecture</div>
+      <h2>核心架构 — LangGraph 工作流</h2>
+      <p>系统采用 LangGraph 有状态工作流编排，以 AgentState 作为共享状态贯穿全部 6 个节点。MemorySaver 为每个任务提供独立的检查点存储。</p>
+    </div>
+
+    <!-- Pipeline 流程图 -->
+    <div class="pipeline">
+      <div class="pipe-node start">
+        <div class="name">crawl</div>
+        <div class="desc">多源并发爬取</div>
+      </div>
+      <span class="pipe-arrow">→</span>
+      <div class="pipe-node">
+        <div class="name">normalize</div>
+        <div class="desc">去重+清洗+IOC</div>
+      </div>
+      <span class="pipe-arrow">→</span>
+      <div class="pipe-node">
+        <div class="name">translate</div>
+        <div class="desc">LLM 翻译</div>
+      </div>
+      <span class="pipe-arrow">→</span>
+      <div class="pipe-node">
+        <div class="name">analyze</div>
+        <div class="desc">LLM 结构化分析</div>
+      </div>
+      <span class="pipe-arrow">→</span>
+      <div class="pipe-node">
+        <div class="name">report</div>
+        <div class="desc">报告+入库</div>
+      </div>
+      <span class="pipe-arrow">→</span>
+      <div class="pipe-node end">
+        <div class="name">END</div>
+        <div class="desc">任务完成</div>
+      </div>
+    </div>
+    <p style="text-align:center; font-size:13px; color:var(--mute); margin-top:8px;">
+      normalize 节点包含条件路由：无数据时跳转至 <code>finish</code> 节点提前终止，节省 LLM 调用成本
+    </p>
+
+    <div class="grid-3" style="margin-top: 32px;">
+      <div class="card">
+        <h3>AgentState <span class="tag python">TypedDict</span></h3>
+        <p>贯穿全图的共享状态字典，包含：</p>
+        <ul>
+          <li><strong>输入参数</strong> — keywords, time_range, target_type, keyword_logic</li>
+          <li><strong>流水线数据</strong> — raw_items, normalized_items, translated_items, analysis_result</li>
+          <li><strong>输出</strong> — report, report_path, task_id</li>
+          <li><strong>统计</strong> — total_crawled, new_items_count, duplicate_count, sources_used</li>
+          <li><strong>控制</strong> — error, crawl_errors, warnings, current_step</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>MemorySaver <span class="tag async">Checkpointer</span></h3>
+        <p>LangGraph 内置内存检查点，支持：</p>
+        <ul>
+          <li>每个任务独立 thread_id 隔离</li>
+          <li>节点间状态持久化与恢复</li>
+          <li>支持 astream() 流式输出事件</li>
+          <li>轻量级内存存储，适合单机部署</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>条件路由</h3>
+        <p><code>normalize</code> 节点后的 <code>should_continue()</code> 函数：</p>
+        <ul>
+          <li>有归一化数据 → <strong>translate</strong></li>
+          <li>无数据 / 全部去重 / 爬取失败 → <strong>finish</strong></li>
+          <li>finish 节点负责更新任务状态（failed / completed_partial / completed）</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 代码示例 -->
+    <div class="code-block">
+<span class="cmt"># graph.py — 图结构定义</span>
+<span class="kw">def</span> <span class="fn">build_graph</span>() -> StateGraph:
+    workflow = StateGraph(AgentState)
+    workflow.add_node(<span class="str">"crawl"</span>, crawl_node)
+    workflow.add_node(<span class="str">"normalize"</span>, normalize_node)
+    workflow.add_node(<span class="str">"translate"</span>, translate_node)
+    workflow.add_node(<span class="str">"analyze"</span>, analyze_node)
+    workflow.add_node(<span class="str">"report"</span>, report_node)
+    workflow.add_node(<span class="str">"finish"</span>, finish_node)
+
+    workflow.set_entry_point(<span class="str">"crawl"</span>)
+    workflow.add_edge(<span class="str">"crawl"</span>, <span class="str">"normalize"</span>)
+    workflow.add_conditional_edges(<span class="str">"normalize"</span>, should_continue, {
+        <span class="str">"translate"</span>: <span class="str">"translate"</span>,
+        <span class="str">"finish"</span>: <span class="str">"finish"</span>,
+    })
+    workflow.add_edge(<span class="str">"translate"</span>, <span class="str">"analyze"</span>)
+    workflow.add_edge(<span class="str">"analyze"</span>, <span class="str">"report"</span>)
+    workflow.add_edge(<span class="str">"report"</span>, END)
+    workflow.add_edge(<span class="str">"finish"</span>, END)
+    <span class="kw">return</span> workflow
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 3. 采集引擎 ═══ -->
+<div class="section" id="collector">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Collection Layer</div>
+      <h2>情报采集引擎</h2>
+      <p>基于 Scrapling 的 curl_cffi TLS 指纹伪装 + 信号量并发控制 + 超时/错误隔离。</p>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h3 style="font-size:16px; font-weight:600; margin-bottom:12px;">架构层次</h3>
+        <div class="card" style="margin-bottom:16px;">
+          <ul>
+            <li><strong>SourceConnector</strong> (ABC) — 抽象基类，定义 name/base_url/search() 接口 <span class="tag python">base.py</span></li>
+            <li><strong>BaseIntelSource</strong> — Scrapling 实现基类，提供 fetch()/parse_html()/make_item() 等通用方法 <span class="tag python">scrapling_base.py</span></li>
+            <li><strong>ScraplingEngine</strong> — 并发编排器，Semaphore 控制并发数，asyncio.Queue 流式产出 <span class="tag python">engine.py</span></li>
+            <li><strong>11 个情报源</strong> — 每个源独立类，覆盖 API/WEB/RSS 三种类型</li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:16px; font-weight:600; margin-bottom:12px;">并发模型</h3>
+        <div class="card dark">
+          <p style="margin-bottom:12px;">ScraplingEngine.collect() 的核心模式：</p>
+          <ul>
+            <li>asyncio.Semaphore(6) 限制最大并发数</li>
+            <li>asyncio.Queue 实现生产者-消费者流式输出</li>
+            <li>每个源独立 asyncio.Task + asyncio.timeout() 超时保护</li>
+            <li>sentinel 模式 (None) 标记源执行完成</li>
+            <li>单个源失败不影响其他源 (错误隔离)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="font-size:16px; font-weight:600; margin: 24px 0 12px;">情报源一览</h3>
+    <table>
+      <tr><th>源名称</th><th>类型</th><th>数据格式</th><th>采集方式</th><th>状态</th></tr>
+      <tr><td>CISA KEV</td><td>漏洞库</td><td>JSON</td><td>定时缓存 (30min TTL)</td><td>✅</td></tr>
+      <tr><td>NVD</td><td>漏洞库</td><td>JSON API</td><td>httpx async</td><td>✅</td></tr>
+      <tr><td>The Hacker News</td><td>安全新闻</td><td>HTML</td><td>lxml CSS 选择器</td><td>✅</td></tr>
+      <tr><td>CircleID</td><td>安全博客</td><td>HTML</td><td>lxml DOM 遍历</td><td>✅</td></tr>
+      <tr><td>HackRead</td><td>安全媒体</td><td>HTML</td><td>lxml DOM 遍历</td><td>✅</td></tr>
+      <tr><td>Cisco Security RSS</td><td>厂商公告</td><td>RSS</td><td>lxml RSS 解析</td><td>✅</td></tr>
+      <tr><td>MSRC RSS</td><td>厂商公告</td><td>RSS</td><td>lxml RSS 解析</td><td>✅</td></tr>
+      <tr><td>FortiGuard PSIRT</td><td>威胁情报</td><td>HTML</td><td>lxml 表格解析</td><td>✅</td></tr>
+      <tr><td>Talos Intelligence</td><td>威胁情报</td><td>HTML</td><td>lxml DOM 遍历</td><td>✅</td></tr>
+      <tr><td>Unit 42</td><td>APT 报告</td><td>HTML</td><td>lxml 文章列表</td><td>✅</td></tr>
+      <tr><td>BleepingComputer</td><td>安全新闻</td><td>HTML</td><td>lxml DOM 遍历</td><td>⚠️ 403</td></tr>
+      <tr><td>Recorded Future</td><td>威胁情报</td><td>HTML</td><td>lxml DOM 遍历</td><td>⚠️ 超时</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ═══ 4. 数据标准化 ═══ -->
+<div class="section" id="normalizer">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Normalization Layer</div>
+      <h2>数据标准化与 IOC 提取</h2>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-icon" style="background:var(--link-bg-soft);">🧹</div>
+        <h3>cleaner.py</h3>
+        <p>HTML 标签移除 + 控制字符清理 + 多空格合并。</p>
+        <ul>
+          <li><code>clean_html()</code> — 正则 <code>&lt;[^&gt;]+&gt;</code> 去标签</li>
+          <li><code>normalize_text()</code> — 去除不可见控制字符 + 空白规范化</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:#f3e5f5;">🔍</div>
+        <h3>dedup.py</h3>
+        <p>双重去重：URL MD5 精确匹配 + SimHash 近似去重。</p>
+        <ul>
+          <li><strong>URL 去重</strong> — MD5(URL) 集合精确匹配</li>
+          <li><strong>SimHash</strong> — 64-bit 指纹，Hamming ≤ 3 判定为重复</li>
+          <li><code>compute_uid()</code> — SHA256(title+content[:500]+url) 生成唯一 ID</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:#e8f5e9;">🎯</div>
+        <h3>extractor.py</h3>
+        <p>正则表达式提取 8 类 IOC，自动过滤私有 IP 和良性域名。</p>
+        <ul>
+          <li>IP (私有地址过滤)、域名、URL、Hash (SHA256/MD5/SHA1)</li>
+          <li>Email、CVE 编号</li>
+          <li><strong>~500 良性域名白名单</strong> — 排除 Google/GitHub/AWS/百度 等噪声</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 5. LLM 集成 ═══ -->
+<div class="section" id="llm">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">LLM Integration</div>
+      <h2>LLM 集成层</h2>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>DeepSeekLLM <span class="tag llm">chat_models.py</span></h3>
+        <p>封装 DeepSeek API 调用的稳定层：</p>
+        <ul>
+          <li><strong>限流</strong> — asyncio.Semaphore(max_concurrency=3) 全局并发控制</li>
+          <li><strong>重试</strong> — tenacity 指数退避重试 (RateLimitError / ConnectionError / TimeoutError)</li>
+          <li><strong>缓存</strong> — LangChain InMemoryCache 减少重复调用</li>
+          <li><strong>双模式</strong> — get_llm() 普通模式 / get_llm_json_mode() JSON 结构化输出模式</li>
+          <li><strong>Token 监控</strong> — 记录每次调用的 input/output/total tokens</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Prompts <span class="tag llm">prompts.py</span></h3>
+        <p>四套专用提示词模板：</p>
+        <ul>
+          <li><strong>EXTRACT_STRUCTURED_PROMPT</strong> — 单条情报结构化 JSON 提取<br>
+            <small style="color:var(--mute)">攻击类型/严重度/可信度/受影响行业/地区/TTP/嵌入式IOC</small></li>
+          <li><strong>ANALYZE_BATCH_PROMPT</strong> — 批量综合分析<br>
+            <small style="color:var(--mute)">整体态势/关键事件/新兴威胁/活跃组织/通用TTP/高可信发现/信息缺口</small></li>
+          <li><strong>REPORT_PROMPT</strong> — 最终报告生成<br>
+            <small style="color:var(--mute)">执行摘要/事件概览/行为体分析/TTP/IOC清单/可信度评估/建议</small></li>
+          <li><strong>SYSTEM_PROMPT</strong> — 角色设定 (专业威胁情报分析专家)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 6. 数据层 ═══ -->
+<div class="section" id="data">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Data Layer</div>
+      <h2>数据持久化</h2>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>数据模型 <span class="tag db">models.py</span></h3>
+        <p>SQLAlchemy 2.0 async ORM，5 张核心表：</p>
+        <ul>
+          <li><strong>Task</strong> — 爬取任务 (id/status/params/统计)</li>
+          <li><strong>IntelItem</strong> — 情报条目 (标题/内容/源/严重度/TTP/攻击组织)</li>
+          <li><strong>IOC</strong> — 威胁指标 (类型/值/上下文/可信度)</li>
+          <li><strong>CrawlSchedule</strong> — 定时爬取配置</li>
+          <li><strong>BriefingSchedule</strong> — 日报推送配置</li>
+        </ul>
+        <p style="margin-top:8px; font-size:12px; color:var(--mute);">
+          IntelItem.iocs 为 1:N 关系；IntelItem.task 为 N:1 关系。<br>
+          内置 FTS5 全文搜索 + 增量列迁移机制。
+        </p>
+      </div>
+      <div class="card">
+        <h3>引擎配置 <span class="tag db">engine.py</span></h3>
+        <p>SQLite + aiosqlite 异步驱动：</p>
+        <div class="code-block" style="margin-top:8px; padding:12px 16px; font-size:12px;">
+<span class="kw">from</span> sqlalchemy.ext.asyncio <span class="kw">import</span> create_async_engine
+engine = create_async_engine(
+    <span class="str">"sqlite+aiosqlite:///data/osint.db"</span>
+)
+AsyncSessionLocal = async_sessionmaker(engine)
+        </div>
+        <p style="margin-top:8px; font-size:12px; color:var(--mute);">
+          通过 .env 的 DATABASE_URL 可切换为 PostgreSQL 等关系数据库。
+        </p>
+      </div>
+      <div class="card">
+        <h3>CRUD 操作 <span class="tag db">crud.py</span></h3>
+        <p>完整的异步数据访问层：</p>
+        <ul>
+          <li><strong>调度管理</strong> — CrawlSchedule / BriefingSchedule 完整 CRUD + 默认初始化</li>
+          <li><strong>情报存取</strong> — 批量 save_intel_batch() / 去重 upsert</li>
+          <li><strong>全文搜索</strong> — FTS5 MATCH 查询</li>
+          <li><strong>统计分析</strong> — 严重度分布 / 7 天趋势 / 来源分布 / 日报数据</li>
+          <li><strong>任务管理</strong> — update_task() 状态更新</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 7. 调度系统 ═══ -->
+<div class="section" id="scheduler">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Scheduling</div>
+      <h2>定时调度系统</h2>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>APScheduler <span class="tag async">scheduler.py</span></h3>
+        <p>基于 AsyncIOScheduler 的定时任务引擎：</p>
+        <ul>
+          <li>启动时从 DB 加载所有启用的调度配置</li>
+          <li>动态注册/移除任务 (add_crawl_job / remove_crawl_job)</li>
+          <li>支持 IntervalTrigger (爬取) 和 CronTrigger (日报推送)</li>
+          <li>首次启动自动创建默认调度 (常规威胁监控 + 早间日报)</li>
+          <li>与 FastAPI lifespan 生命周期集成</li>
+        </ul>
+      </div>
+      <div class="card dark">
+        <h3>调度模型</h3>
+        <table style="color:rgba(255,255,255,0.7);">
+          <tr><th style="color:rgba(255,255,255,0.5);">调度类型</th><th style="color:rgba(255,255,255,0.5);">触发方式</th><th style="color:rgba(255,255,255,0.5);">说明</th></tr>
+          <tr><td>爬取调度</td><td>IntervalTrigger</td><td>按间隔分钟数循环执行情报采集</td></tr>
+          <tr><td>推送调度</td><td>CronTrigger</td><td>指定时间 (如 09:00) 推送日报到飞书</td></tr>
+        </table>
+        <p style="margin-top:12px; font-size:12px; color:rgba(255,255,255,0.4);">
+          所有调度配置持久化于 crawl_schedules / briefing_schedules 表，重启后自动恢复。
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 8. API 层 ═══ -->
+<div class="section" id="api">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">API & Web Layer</div>
+      <h2>API 与 Web 界面</h2>
+    </div>
+
+    <table>
+      <tr><th>路由</th><th>方法</th><th>说明</th></tr>
+      <tr style="background:var(--canvas-soft-2);"><td colspan="3"><strong>页面路由 (Jinja2 SSR)</strong></td></tr>
+      <tr><td><code>/health</code></td><td>GET</td><td>健康检查 — DB + LLM + 情报源状态 (5分钟缓存刷新)</td></tr>
+      <tr><td><code>/dashboard</code></td><td>GET</td><td>仪表盘页面 — 统计概览、趋势图、最近情报</td></tr>
+      <tr><td><code>/intel</code></td><td>GET</td><td>情报列表页面 — FTS5 搜索 + 严重度/来源筛选 + 分页</td></tr>
+      <tr><td><code>/intel/{id}</code></td><td>GET</td><td>情报详情页面 — 含关联 IOC 和结构化分析结果</td></tr>
+      <tr><td><code>/schedules</code></td><td>GET</td><td>调度管理页面 — 爬取/推送调度的可视化 CRUD</td></tr>
+      <tr><td><code>/daily-briefing</code></td><td>GET</td><td>日报预览页面 (可指定 date 参数回看历史)</td></tr>
+      <tr style="background:var(--canvas-soft-2);"><td colspan="3"><strong>REST API</strong></td></tr>
+      <tr><td><code>/api/v1/tasks</code></td><td>GET/POST</td><td>任务列表 / 创建爬取任务</td></tr>
+      <tr><td><code>/api/v1/tasks/latest</code></td><td>POST</td><td>一键抓取今日最新情报 (预置 11 个威胁关键词)</td></tr>
+      <tr><td><code>/api/v1/tasks/{id}</code></td><td>GET</td><td>查询任务状态 (进度/统计/错误)</td></tr>
+      <tr><td><code>/api/v1/tasks/{id}/retry</code></td><td>POST</td><td>重试失败任务 (从原始参数重建)</td></tr>
+      <tr><td><code>/api/v1/intel</code></td><td>GET</td><td>情报列表 (支持 search/severity/source 筛选)</td></tr>
+      <tr><td><code>/api/v1/intel/{id}</code></td><td>GET</td><td>情报详情 (含 IOC 列表)</td></tr>
+      <tr><td><code>/api/v1/stats</code></td><td>GET</td><td>全局统计 (总数/严重度分布/今日新增/IOC总数)</td></tr>
+      <tr><td><code>/api/v1/stats/trend</code></td><td>GET</td><td>N 日趋势数据 (默认 7 天)</td></tr>
+      <tr><td><code>/api/v1/stats/sources</code></td><td>GET</td><td>情报来源分布统计</td></tr>
+      <tr><td><code>/api/v1/schedules/crawl</code></td><td>GET/POST</td><td>爬取调度列表 / 创建</td></tr>
+      <tr><td><code>/api/v1/schedules/crawl/{id}</code></td><td>PUT/DELETE</td><td>更新/删除爬取调度</td></tr>
+      <tr><td><code>/api/v1/schedules/crawl/{id}/run</code></td><td>POST</td><td>手动触发调度执行 (支持 latest_only 快速模式)</td></tr>
+      <tr><td><code>/api/v1/schedules/briefing</code></td><td>GET/POST</td><td>推送调度列表 / 创建</td></tr>
+      <tr><td><code>/api/v1/schedules/briefing/{id}</code></td><td>PUT/DELETE</td><td>更新/删除推送调度</td></tr>
+      <tr><td><code>/api/v1/schedules/briefing/{id}/send</code></td><td>POST</td><td>手动发送日报到飞书</td></tr>
+      <tr><td><code>/api/v1/daily-briefing</code></td><td>GET/POST</td><td>获取日报数据 / 手动推送日报</td></tr>
+    </table>
+
+    <div class="grid-2" style="margin-top:24px;">
+      <div class="card">
+        <h3>启动方式</h3>
+        <div class="code-block" style="margin-top:8px; padding:12px 16px; font-size:12px;">
+<span class="cmt"># Web 服务 (FastAPI + uvicorn)</span>
+uv run uvicorn app.main:app --reload --port 8000
+
+<span class="cmt"># CLI 命令行模式</span>
+uv run python -m app.main --keywords <span class="str">"ransomware,APT29"</span> --time-range 24h
+        </div>
+      </div>
+      <div class="card">
+        <h3>中间件与配置</h3>
+        <ul>
+          <li><strong>CORS</strong> — allow_origins=["*"] (生产环境应限制)</li>
+          <li><strong>StaticFiles</strong> — /static 目录挂载 (CSS/JS)</li>
+          <li><strong>Jinja2Templates</strong> — 服务端渲染 6 个管理页面</li>
+          <li><strong>RotatingFileHandler</strong> — 日志轮转 (10MB × 5 备份)</li>
+          <li><strong>pydantic-settings</strong> — .env 驱动全部 20+ 配置项</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 9. 飞书推送 ═══ -->
+<div class="section" id="feishu">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">External Integration</div>
+      <h2>飞书日报推送</h2>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>推送流程 <span class="tag frontend">feishu.py</span></h3>
+        <ol style="padding-left:18px; font-size:14px; color:var(--body); line-height:2;">
+          <li>从 DB 获取当日日报数据 (get_daily_briefing_data)</li>
+          <li>构建飞书交互式卡片 JSON (header + markdown + IOC 表格)</li>
+          <li>HMAC-SHA256 签名校验 (可选，需配置 FEISHU_SECRET)</li>
+          <li>httpx POST 到飞书 Webhook URL</li>
+          <li>更新推送状态 (last_sent_at)</li>
+        </ol>
+      </div>
+      <div class="card dark">
+        <h3>卡片内容结构</h3>
+        <ul>
+          <li>📊 今日新增 / 严重 / 高危 统计摘要</li>
+          <li>🚨 TOP 5 重点事件 (含严重度 emoji 标识)</li>
+          <li>📋 TOP 5 IOC 指标 (类型/值/来源)</li>
+          <li>📈 近 7 天威胁趋势方向 (上升/下降/平稳)</li>
+          <li>⏰ 生成时间戳</li>
+        </ul>
+        <p style="margin-top:8px; font-size:12px; color:rgba(255,255,255,0.4);">
+          msg_type: interactive | template: blue | 支持多 Webhook URL 配置
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 10. 回放测试系统 ═══ -->
+<div class="section" id="replay">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Testing Infrastructure</div>
+      <h2>回放测试系统 (Replay)</h2>
+      <p>全链路确定性回归测试 — 录制真实工作流执行过程，回放时注入 mock 依赖，三级差异检测发现回归。</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-icon" style="background:#e3f2fd;">📼</div>
+        <h3>录制模式 (Record)</h3>
+        <p>真实执行完整工作流，记录每个节点的：</p>
+        <ul>
+          <li><strong>HTTP 请求/响应</strong> — URL、params、status、body</li>
+          <li><strong>LLM 调用</strong> — prompt 文本、response 内容</li>
+          <li><strong>节点输出</strong> — state_delta、elapsed_ms</li>
+          <li><strong>时钟快照</strong> — 冻结时间基准</li>
+          <li><strong>元数据</strong> — 场景、关键词、时间范围</li>
+        </ul>
+        <p style="font-size:12px; color:var(--mute); margin-top:8px;">
+          存储为 JSON Lines 格式于 tests/fixtures/replay/traces/
+        </p>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:#f3e5f5;">🔄</div>
+        <h3>回放模式 (Replay)</h3>
+        <p>从 trace 读取录制数据，注入 mock 拦截器：</p>
+        <ul>
+          <li><strong>HTTPReplayTransport</strong> — 按 URL+params 匹配注入 HTTP 响应</li>
+          <li><strong>LLMReplayStub</strong> — 按 node_name 匹配注入 LLM 响应</li>
+          <li><strong>FrozenClock</strong> — 冻结 datetime.now() 到录制时间</li>
+          <li><strong>临时目录</strong> — 隔离文件系统写入</li>
+        </ul>
+        <p style="font-size:12px; color:var(--mute); margin-top:8px;">
+          确保相同输入产生确定性输出，可与当前代码对比。
+        </p>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:#e8f5e9;">🧪</div>
+        <h3>三级回归检测 (Diff)</h3>
+        <p><strong>L1 Exact Match</strong> — normalize 节点逐字段精确比对</p>
+        <p><strong>L2 Structural Match</strong> — Schema 必填字段校验 + IOC 计数一致性</p>
+        <p><strong>L3 Drift Check</strong> — 聚合指标对比 (严重度分布/去重率偏移)</p>
+        <p style="font-size:12px; color:var(--mute); margin-top:8px;">
+          评分公式: BREAKING×10 + DEGRADATION×3 + DRIFT×1<br>
+          自动推荐: safe_to_merge / review / caution / block_merge
+        </p>
+      </div>
+    </div>
+
+    <div style="margin-top:24px; padding:16px 24px; background:var(--canvas); border:1px solid var(--hairline); border-radius:8px;">
+      <p style="font-size:14px; color:var(--body); margin-bottom:8px;">
+        <strong>ReplayOrchestrator</strong> 提供统一入口，支持 <code>record</code> / <code>replay</code> / <code>compare</code> 三种模式。
+        配合 pytest 可实现 CI 中的自动化回归检测。
+      </p>
+      <div class="module-link">app/replay/orchestrator.py · app/replay/trace.py · app/replay/diff.py · app/replay/store.py · app/replay/interceptors/{http,llm,clock,filesystem}.py</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 11. 完整数据流 ═══ -->
+<div class="section" id="flow">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Data Flow</div>
+      <h2>完整数据流</h2>
+    </div>
+
+    <div style="background:var(--canvas); border:1px solid var(--hairline); border-radius:8px; padding:32px;">
+      <div style="display:flex; flex-direction:column; gap:16px; font-size:14px;">
+
+        <!-- 第1层 -->
+        <div style="display:flex; gap:16px; align-items:stretch;">
+          <div style="flex:1; background:var(--canvas-soft-2); border-radius:6px; padding:16px; border-left:3px solid var(--cyan);">
+            <div style="font-weight:600; margin-bottom:4px;">1. 输入</div>
+            <div style="font-size:13px; color:var(--body);">
+              用户通过 CLI / API / 定时任务 提交关键词和时间范围。<br>
+              构造 AgentState 初始状态，创建 Task 数据库记录。
+            </div>
+          </div>
+          <div style="flex:1; background:var(--canvas-soft-2); border-radius:6px; padding:16px; border-left:3px solid var(--gradient-develop-start);">
+            <div style="font-weight:600; margin-bottom:4px;">2. 采集 (Crawl)</div>
+            <div style="font-size:13px; color:var(--body);">
+              ScraplingEngine 并发请求 11 个情报源 (Semaphore=6)。<br>
+              流式产出 RawIntelItem → 写入 raw_items[]。
+            </div>
+          </div>
+        </div>
+
+        <!-- 第2层 -->
+        <div style="display:flex; gap:16px; align-items:stretch;">
+          <div style="flex:1; background:var(--canvas-soft-2); border-radius:6px; padding:16px; border-left:3px solid var(--violet);">
+            <div style="font-weight:600; margin-bottom:4px;">3. 标准化 (Normalize)</div>
+            <div style="font-size:13px; color:var(--body);">
+              URL/SimHash 双重去重 → HTML 清洗 → 文本规范化 →<br>
+              正则 IOC 提取 + ~500 良性域名白名单过滤。
+            </div>
+          </div>
+          <div style="flex:1; background:var(--canvas-soft-2); border-radius:6px; padding:16px; border-left:3px solid var(--highlight-magenta);">
+            <div style="font-weight:600; margin-bottom:4px;">4. 翻译 (Translate)</div>
+            <div style="font-size:13px; color:var(--body);">
+              DeepSeek LLM 将英文内容翻译为中文。<br>
+              保留 IP/域名/Hash/CVE 等原始技术术语不翻译。
+            </div>
+          </div>
+        </div>
+
+        <!-- 第3层 -->
+        <div style="display:flex; gap:16px; align-items:stretch;">
+          <div style="flex:1; background:var(--canvas-soft-2); border-radius:6px; padding:16px; border-left:3px solid var(--link);">
+            <div style="font-weight:600; margin-bottom:4px;">5. 分析 (Analyze)</div>
+            <div style="font-size:13px; color:var(--body);">
+              阶段1: 并行 LLM 结构化提取 (JSON 格式)。<br>
+              阶段2: 批量综合分析 (态势/趋势/组织/TTP)。
+            </div>
+          </div>
+          <div style="flex:1; background:var(--canvas-soft-2); border-radius:6px; padding:16px; border-left:3px solid var(--warning);">
+            <div style="font-weight:600; margin-bottom:4px;">6. 报告 & 入库 (Report)</div>
+            <div style="font-size:13px; color:var(--body);">
+              LLM 生成 7 节 Markdown 威胁报告 → 保存到磁盘。<br>
+              情报 + IOC 批量写入 SQLite (FTS5 全文索引)。
+            </div>
+          </div>
+        </div>
+
+        <!-- 第4层 — 分发 -->
+        <div style="display:flex; gap:16px; align-items:stretch;">
+          <div style="flex:1; background:var(--ink); border-radius:6px; padding:16px; border-left:3px solid var(--cyan);">
+            <div style="font-weight:600; color:var(--canvas); margin-bottom:4px;">7. 分发 (Distribution)</div>
+            <div style="font-size:13px; color:rgba(255,255,255,0.7);">
+              飞书 Webhook 推送交互式卡片日报 (每日 09:00)。<br>
+              Web Dashboard 提供可视化浏览与全文搜索。
+            </div>
+          </div>
+          <div style="flex:0.5; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--mute);">
+            每任务约 3 分钟 | 支持定时自动执行
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 12. 技术栈总览 ═══ -->
+<div class="section">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Tech Stack</div>
+      <h2>技术栈总览</h2>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>核心框架</h3>
+        <table>
+          <tr><td>Web 框架</td><td>FastAPI 0.136</td></tr>
+          <tr><td>工作流编排</td><td>LangGraph (StateGraph)</td></tr>
+          <tr><td>ORM</td><td>SQLAlchemy 2.0 (async)</td></tr>
+          <tr><td>LLM SDK</td><td>LangChain + OpenAI SDK</td></tr>
+          <tr><td>调度器</td><td>APScheduler 3.11</td></tr>
+          <tr><td>数据校验</td><td>Pydantic v2</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>采集与解析</h3>
+        <table>
+          <tr><td>HTTP 客户端</td><td>Scrapling (curl_cffi TLS)</td></tr>
+          <tr><td>HTML 解析</td><td>lxml (CSS/XPath)</td></tr>
+          <tr><td>RSS 解析</td><td>xml.etree + httpx</td></tr>
+          <tr><td>JSON 解析</td><td>httpx / orjson</td></tr>
+          <tr><td>并发控制</td><td>asyncio.Semaphore + Queue</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>基础设施</h3>
+        <table>
+          <tr><td>数据库</td><td>SQLite (aiosqlite) + FTS5</td></tr>
+          <tr><td>日志</td><td>RotatingFileHandler</td></tr>
+          <tr><td>测试</td><td>pytest + httpx mock</td></tr>
+          <tr><td>回放测试</td><td>自研 Replay 系统</td></tr>
+          <tr><td>集成推送</td><td>飞书 Webhook 卡片消息</td></tr>
+          <tr><td>CI/CD</td><td>GitHub Actions (Playwright)</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 13. 关键设计决策 ═══ -->
+<div class="section" id="decisions">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Design Decisions</div>
+      <h2>关键设计决策</h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>为什么用 LangGraph</h3>
+        <ul>
+          <li><strong>显式状态管理</strong> — AgentState TypedDict 贯穿全图，节点间数据流清晰可追溯</li>
+          <li><strong>条件路由</strong> — normalize 后可灵活跳转 (有数据→继续 / 无数据→提前终止)</li>
+          <li><strong>流式输出</strong> — astream() 支持实时输出每个节点的执行状态</li>
+          <li><strong>检查点</strong> — MemorySaver 提供断点续传与审计追溯能力</li>
+          <li><strong>可扩展</strong> — 新增节点只需 add_node + add_edge，无需修改现有代码</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>为什么用 Scrapling 替代 httpx</h3>
+        <ul>
+          <li><strong>TLS 指纹伪装</strong> — curl_cffi 后端模拟 Chrome 120 指纹，绕过反爬检测</li>
+          <li><strong>统一接口</strong> — AsyncFetcher.get() 与 httpx 用法一致，迁移成本低</li>
+          <li><strong>兼容 lxml</strong> — html_content 属性直接用于 lxml 解析</li>
+          <li><strong>原生 async</strong> — 与 asyncio 生态无缝集成</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>为什么自研回放测试</h3>
+        <ul>
+          <li><strong>外部依赖不稳定</strong> — 情报源和 LLM API 随时可能变化，需要确定性测试</li>
+          <li><strong>确定性格'回放</strong> — 录制一次真实执行，后续全部 mock 回放</li>
+          <li><strong>三级检测</strong> — 精确/结构/漂移三级覆盖不同类型的回归</li>
+          <li><strong>CI 可集成</strong> — JSON Lines 格式轻量，适合版本控制和 diff review</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>架构权衡</h3>
+        <ul>
+          <li><strong>SQLite vs PostgreSQL</strong> — 单机部署优先 SQLite 零配置，通过 DATABASE_URL 可切换</li>
+          <li><strong>内存缓存 vs Redis</strong> — InMemoryCache 满足单进程需求，多进程部署需升级</li>
+          <li><strong>异步全链路</strong> — 从 HTTP 请求 → 爬取 → LLM 调用 → 数据库操作全链路异步非阻塞</li>
+          <li><strong>JSON Lines vs 数据库</strong> — 回放 trace 用文件存储，比 DB 更适合 code review 和版本控制</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 设计亮点 -->
+    <h3 style="margin-top:32px; margin-bottom:16px; font-size:18px; font-weight:600;">其他设计亮点</h3>
+    <div class="grid-3">
+      <div class="card" style="border-left:3px solid var(--cyan);">
+        <h4 style="margin-bottom:8px;">🔌 插件化数据源</h4>
+        <p style="font-size:13px; color:var(--body);">BaseIntelSource 基类定义 search() 接口。新增情报源只需一个文件，注册到 get_default_source_classes()，无需改动引擎代码。</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--green);">
+        <h4 style="margin-bottom:8px;">🛡 单源故障隔离</h4>
+        <p style="font-size:13px; color:var(--body);">每个源在独立 asyncio.Task 中运行，单个源超时或异常不影响其他源。错误被记录但不传播。</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--orange);">
+        <h4 style="margin-bottom:8px;">🧠 LLM 成本优化</h4>
+        <p style="font-size:13px; color:var(--body);">Normalize 后检测到空数据直接走 finish 短路，避免无意义的 LLM API 调用。翻译和分析阶段才调用 LLM。</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--purple);">
+        <h4 style="margin-bottom:8px;">📊 可观测性</h4>
+        <p style="font-size:13px; color:var(--body);">日志轮转 + /health 全组件健康检查 + 任务级错误追踪 + API 统计接口 (趋势/分布/严重度)。</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--error);">
+        <h4 style="margin-bottom:8px;">🏗 优雅降级</h4>
+        <p style="font-size:13px; color:var(--body);">LLM 不可用时仍可爬取+去重+存储；飞书未配置不影响核心功能；数据库自动增量列迁移。</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--gradient-develop-start);">
+        <h4 style="margin-bottom:8px;">📐 TypedDict 类型安全</h4>
+        <p style="font-size:13px; color:var(--body);">AgentState 使用 Python TypedDict 定义，IDE 类型检查 + LangGraph 运行时 merge 语义。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Footer ═══ -->
+<footer class="footer">
+  <div class="container">
+    <p>OSINT Hunter LC v1.1.0 — Automated Threat Intelligence Collection &amp; Analysis System</p>
+    <p style="margin-top:4px;">Generated 2026-05-25 · LangGraph + FastAPI + DeepSeek LLM + Scrapling</p>
+  </div>
+</footer>
+
+<script>
+// Smooth nav highlight on scroll
+const sections = document.querySelectorAll('section[id], div.section[id], header[id]');
+const navLinks = document.querySelectorAll('nav a');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const link = document.querySelector(`nav a[href="#${entry.target.id}"]`);
+      if (link) link.classList.add('active');
+    }
+  });
+}, { rootMargin: '-40% 0px -55% 0px' });
+sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>

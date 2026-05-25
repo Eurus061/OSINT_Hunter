@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}威胁情报列表{% endblock %}
+{% block page_title %}威胁情报列表{% endblock %}
+
+{% block content %}
+<div class="ant-filter-bar">
+    <input class="ant-input" type="text" id="search-input" placeholder="全文搜索（支持中文、英文、CVE 编号、IP 等）" value="{{ search or '' }}">
+    <select class="ant-select" id="severity-filter">
+        <option value="">全部严重度</option>
+        <option value="critical" {% if severity == 'critical' %}selected{% endif %}>严重</option>
+        <option value="high" {% if severity == 'high' %}selected{% endif %}>高危</option>
+        <option value="medium" {% if severity == 'medium' %}selected{% endif %}>中危</option>
+        <option value="low" {% if severity == 'low' %}selected{% endif %}>低危</option>
+    </select>
+    <select class="ant-select" id="source-filter">
+        <option value="">全部来源</option>
+        {% for src in sources %}
+        <option value="{{ src }}" {% if source_filter == src %}selected{% endif %}>{{ src }}</option>
+        {% endfor %}
+    </select>
+    <button class="ant-btn ant-btn-primary ant-btn-sm" onclick="applyFilters()">搜索</button>
+    <button class="ant-btn ant-btn-default ant-btn-sm" onclick="resetFilters()">重置</button>
+</div>
+
+<div class="ant-table-wrapper">
+    <div class="ant-table-header">
+        <h3>共 {{ total }} 条情报</h3>
+    </div>
+    <table class="ant-table">
+        <thead>
+            <tr>
+                <th>标题</th>
+                <th>来源</th>
+                <th>严重度</th>
+                <th>可信度</th>
+                <th>攻击类型</th>
+                <th>时间</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr class="clickable" onclick="window.location.href='/intel/{{ item.id }}'">
+                <td class="ant-table-cell-ellipsis">
+                    <a href="/intel/{{ item.id }}">{{ item.title or '(无标题)' }}</a>
+                </td>
+                <td>{{ item.source_name }}</td>
+                <td>
+                    <span class="ant-tag ant-tag-{{ item.severity }}">
+                        {% if item.severity == 'critical' %}严重
+                        {% elif item.severity == 'high' %}高危
+                        {% elif item.severity == 'medium' %}中危
+                        {% elif item.severity == 'low' %}低危
+                        {% else %}{{ item.severity or '未知' }}
+                        {% endif %}
+                    </span>
+                </td>
+                <td>
+                    {% if item.confidence == 'high' %}高
+                    {% elif item.confidence == 'medium' %}中
+                    {% elif item.confidence == 'low' %}低
+                    {% else %}{{ item.confidence or '未知' }}
+                    {% endif %}
+                </td>
+                <td>{{ item.attack_type or '-' }}</td>
+                <td>{{ item.created_at.strftime('%m-%d %H:%M') if item.created_at else '' }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6">
+                    <div class="ant-empty">
+                        <div class="ant-empty-image">—</div>
+                        <p class="ant-empty-description">暂无情报数据</p>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if total > page_size %}
+    <div class="ant-pagination">
+        <span class="ant-pagination-item {% if page <= 1 %}disabled{% endif %}" onclick="goPage({{ page - 1 }})">← 上一页</span>
+        <span class="ant-pagination-info">第 {{ page }} / {{ total_pages }} 页 (共 {{ total }} 条)</span>
+        <span class="ant-pagination-item {% if page >= total_pages %}disabled{% endif %}" onclick="goPage({{ page + 1 }})">下一页 →</span>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function applyFilters() {
+    const params = new URLSearchParams();
+    const search = document.getElementById('search-input').value.trim();
+    const severity = document.getElementById('severity-filter').value;
+    const source = document.getElementById('source-filter').value;
+    if (search) params.set('search', search);
+    if (severity) params.set('severity', severity);
+    if (source) params.set('source', source);
+    params.set('page', '1');
+    window.location.search = params.toString();
+}
+
+function resetFilters() {
+    window.location.search = '';
+}
+
+function goPage(n) {
+    const params = new URLSearchParams(window.location.search);
+    params.set('page', n);
+    window.location.search = params.toString();
+}
+
+document.getElementById('search-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') applyFilters();
+});
+</script>
+{% endblock %}

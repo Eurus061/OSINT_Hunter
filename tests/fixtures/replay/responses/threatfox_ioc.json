@@ -1,0 +1,35 @@
+{
+  "query_status": "ok",
+  "data": [
+    {
+      "id": "12345",
+      "ioc": "evil-phish.com",
+      "ioc_type": "domain",
+      "threat_type": "botnet_cc",
+      "malware": "Emotet",
+      "confidence_level": 90,
+      "first_seen": "2026-05-14T00:00:00Z",
+      "tags": ["emotet", "botnet"]
+    },
+    {
+      "id": "12346",
+      "ioc": "45.33.32.156:443",
+      "ioc_type": "ip:port",
+      "threat_type": "c2_server",
+      "malware": "CobaltStrike",
+      "confidence_level": 85,
+      "first_seen": "2026-05-15T00:00:00Z",
+      "tags": ["cobaltstrike", "c2"]
+    },
+    {
+      "id": "12347",
+      "ioc": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ioc_type": "sha256_hash",
+      "threat_type": "payload",
+      "malware": "LockBit",
+      "confidence_level": 95,
+      "first_seen": "2026-05-13T00:00:00Z",
+      "tags": ["lockbit", "ransomware"]
+    }
+  ]
+}

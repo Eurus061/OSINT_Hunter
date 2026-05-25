@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>嘶吼 - 网络安全新媒体</title>
+    <link>https://www.4hou.com</link>
+    <description>嘶吼网络安全资讯</description>
+    <language>zh-CN</language>
+    <item>
+      <title>APT29 组织近期攻击活动分析</title>
+      <link>https://www.4hou.com/posts/abc123</link>
+      <description>近期APT29组织利用CVE-2024-1234漏洞进行定向攻击，目标包括政府和金融机构。攻击者使用钓鱼邮件投递恶意载荷，C2服务器位于45.33.32.156。</description>
+      <pubDate>Fri, 16 May 2026 08:00:00 GMT</pubDate>
+      <category>APT</category>
+    </item>
+    <item>
+      <title>LockBit 3.0 勒索软件最新变种技术分析</title>
+      <link>https://www.4hou.com/posts/def456</link>
+      <description>安全研究人员发现LockBit 3.0的最新变种采用了新型加密算法和反分析技术。该变种通过漏洞利用和RDP爆破进行传播，加密后缀为.lockbit3。</description>
+      <pubDate>Fri, 16 May 2026 06:00:00 GMT</pubDate>
+      <category>Ransomware</category>
+    </item>
+    <item>
+      <title>供应链攻击趋势报告：2026年Q1</title>
+      <link>https://www.4hou.com/posts/ghi789</link>
+      <description>2026年第一季度供应链攻击事件同比增长35%，涉及多个知名开源项目和商业软件。</description>
+      <pubDate>Thu, 15 May 2026 10:00:00 GMT</pubDate>
+      <category>Supply Chain</category>
+    </item>
+  </channel>
+</rss>

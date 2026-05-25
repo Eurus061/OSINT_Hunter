@@ -1,0 +1,32 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.egg-info/
+dist/
+zip.zip
+
+# Runtime data
+data/osint.db
+data/checkpoints.db
+data/reports/
+data/logs/
+data/cache/
+
+# IDE
+.idea/
+.vscode/
+.claude/
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# Next.js
+new_frontend/.next/
+new_frontend/.env.local
+new_frontend/node_modules/

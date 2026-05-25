@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  /* ── OS Dark Theme (architecture.html) ── */
+  --color-os-bg: #0a0e14;
+  --color-os-surface: #131820;
+  --color-os-surface2: #1a1f2e;
+  --color-os-border: #252b3a;
+  --color-os-text: #c8ccd4;
+  --color-os-text2: #8b919e;
+
+  --color-os-cyan: #39bae6;
+  --color-os-blue: #59c2ff;
+  --color-os-green: #7fd962;
+  --color-os-orange: #ffad66;
+  --color-os-red: #f26d78;
+  --color-os-purple: #d2a6ff;
+  --color-os-yellow: #ffd173;
+
+  /* ── Vercel-inspired semantic tokens (mapped to dark theme) ── */
+  --color-v-canvas: #131820;
+  --color-v-canvas-soft: #0a0e14;
+  --color-v-canvas-soft-2: #1a1f2e;
+  --color-v-ink: #c8ccd4;
+  --color-v-body: #8b919e;
+  --color-v-mute: #6b7280;
+  --color-v-hairline: #252b3a;
+  --color-v-hairline-strong: #3a4050;
+  --color-v-primary: #39bae6;
+  --color-v-on-primary: #0a0e14;
+  --color-v-link: #59c2ff;
+  --color-v-link-deep: #0761d1;
+  --color-v-success: #7fd962;
+  --color-v-success-soft: rgba(127, 217, 98, 0.15);
+  --color-v-error: #f26d78;
+  --color-v-error-soft: rgba(242, 109, 120, 0.15);
+  --color-v-error-deep: #c50000;
+  --color-v-warning: #ffad66;
+  --color-v-warning-soft: rgba(255, 173, 102, 0.15);
+  --color-v-warning-deep: #ab570a;
+  --color-v-selection-bg: #39bae6;
+  --color-v-selection-fg: #0a0e14;
+
+  /* ── Fonts ── */
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  --font-sans: "Inter", "Segoe UI", "Noto Sans SC", system-ui, sans-serif;
+
+  /* ── Radii ── */
+  --radius-card: 12px;
+  --radius-btn: 8px;
+  --radius-input: 8px;
+  --radius-pill: 20px;
+  --radius-modal: 16px;
+
+  /* ── Shadows ── */
+  --shadow-v-card: 0 1px 2px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-v-card-hover: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.15);
+  --shadow-v-modal: 0 1px 1px rgba(0, 0, 0, 0.05), 0 8px 16px -4px rgba(0, 0, 0, 0.15), 0 24px 32px -8px rgba(0, 0, 0, 0.2);
+}
+
+:root {
+  background-color: var(--color-os-bg);
+  color: var(--color-os-text);
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* ── Severity dot colors (used in SeverityBadge) ── */
+.severity-dot-critical { background-color: var(--color-os-red); }
+.severity-dot-high { background-color: var(--color-os-orange); }
+.severity-dot-medium { background-color: var(--color-os-yellow); }
+.severity-dot-low { background-color: var(--color-os-green); }
+.severity-dot-unknown { background-color: var(--color-os-text2); }
