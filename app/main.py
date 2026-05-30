@@ -460,10 +460,13 @@ async def retry_task(task_id: str):
 async def list_intel(
     page: int = 1,
     page_size: int = 50,
+    limit: int | None = None,  # backward-compat: maps to page_size
     severity: str | None = None,
     source: str | None = None,
     search: str | None = None,
 ):
+    if limit is not None and page_size == 50:
+        page_size = limit
     result = await get_intel_paginated(
         page=page, page_size=page_size,
         severity=severity, source=source, search=search,

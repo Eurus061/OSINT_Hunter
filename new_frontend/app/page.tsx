@@ -25,7 +25,7 @@ export default function DashboardPage() {
   const { data: stats, mutate: mutateStats, isLoading: statsLoading } = useSWR('/api/v1/stats', fetcher);
   const { data: trend, isLoading: trendLoading } = useSWR('/api/v1/stats/trend?days=7', fetcher);
   const { data: sources, isLoading: sourcesLoading } = useSWR('/api/v1/stats/sources', fetcher);
-  const { data: intelList, mutate: mutateIntel, isLoading: intelLoading } = useSWR('/api/v1/intel?limit=10', fetcher);
+  const { data: intelList, mutate: mutateIntel, isLoading: intelLoading } = useSWR('/api/v1/intel?page_size=10', fetcher);
   const { data: recentTasks, mutate: mutateTasks } = useSWR('/api/v1/tasks?limit=5', fetcher, { refreshInterval: 5000 });
 
   const runningTaskIdsRef = useRef<Set<string>>(new Set());
@@ -286,7 +286,7 @@ export default function DashboardPage() {
                       </tr>
                     ))
                   ) : (
-                    intelList?.map((intel: any) => (
+                    intelList?.items?.map((intel: any) => (
                       <tr key={intel.id} className="hover:bg-os-surface2/30 transition-colors">
                         <td className="px-4 py-3 font-medium overflow-hidden text-ellipsis whitespace-nowrap max-w-[300px]">
                           <Link href={`/intel/${intel.id}`} className="hover:text-white transition-colors">

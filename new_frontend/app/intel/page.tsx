@@ -21,7 +21,10 @@ export default function IntelListPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20;
 
-  const queryParams = new URLSearchParams({ limit: '200' });
+  const queryParams = new URLSearchParams({
+    page: String(currentPage),
+    page_size: String(itemsPerPage),
+  });
   if (searchTerm) queryParams.set('search', searchTerm);
   if (selectedSeverity) queryParams.set('severity', selectedSeverity);
   if (selectedSource) queryParams.set('source', selectedSource);
@@ -34,13 +37,9 @@ export default function IntelListPage() {
     return stats.map((s: any) => s.source);
   }, [stats]);
 
-  const totalItems = intelList?.length || 0;
-  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
-  const currentItems = useMemo(() => {
-    if (!intelList) return [];
-    const start = (currentPage - 1) * itemsPerPage;
-    return intelList.slice(start, start + itemsPerPage);
-  }, [intelList, currentPage]);
+  const totalItems = intelList?.total || 0;
+  const totalPages = intelList?.total_pages || 1;
+  const currentItems = intelList?.items || [];
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
