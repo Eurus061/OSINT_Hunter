@@ -7,14 +7,14 @@ LangGraph StateGraph — 威胁情报流水线核心编排
                          └──(无数据/错误)──→ finish → END
 """
 
+import asyncio
 import logging
-import sqlite3
-from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
+import aiosqlite
 from langgraph.graph import StateGraph, END
-from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from app.state import AgentState
 from app.nodes.crawl_node import crawl_node
@@ -26,8 +26,7 @@ from app.nodes.finish_node import finish_node
 
 logger = logging.getLogger(__name__)
 
-# 模块级资源管理器：确保 checkpointer 连接在应用生命周期内保持打开
-_exit_stack = ExitStack()
+_checkpointer_conn: aiosqlite.Connection | None = None
 
 
 async def run_graph_and_finalize(state: AgentState, config: dict[str, Any]) -> int:
@@ -74,24 +73,32 @@ def build_graph() -> StateGraph:
 
 
 def create_app():
+    """Initialize graph with AsyncSqliteSaver for persistent checkpoint state."""
+    global _checkpointer_conn
+
     workflow = build_graph()
     data_dir = Path("data")
     data_dir.mkdir(parents=True, exist_ok=True)
     db_path = data_dir / "checkpoint.db"
 
-    # 使用同步 sqlite3 连接 + ExitStack 管理生命周期
-    conn = sqlite3.connect(str(db_path), check_same_thread=False)
-    _exit_stack.callback(conn.close)
-    checkpointer = SqliteSaver(conn)
-    checkpointer.setup()
+    async def _init():
+        conn = await aiosqlite.connect(str(db_path))
+        checkpointer = AsyncSqliteSaver(conn)
+        await checkpointer.setup()
+        return conn, checkpointer
+
+    _checkpointer_conn, checkpointer = asyncio.run(_init())
 
     return workflow.compile(checkpointer=checkpointer)
 
 
-def shutdown_checkpointer():
+async def shutdown_checkpointer():
     """Clean up checkpointer resources on app shutdown."""
-    _exit_stack.close()
-    logger.info("[graph] Checkpointer 已关闭")
+    global _checkpointer_conn
+    if _checkpointer_conn:
+        await _checkpointer_conn.close()
+        _checkpointer_conn = None
+        logger.info("[graph] Checkpointer 已关闭")
 
 
 graph_app = create_app()

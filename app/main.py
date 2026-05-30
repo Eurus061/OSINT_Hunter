@@ -75,7 +75,7 @@ async def lifespan(app: FastAPI):
     logger.info("OSINT Hunter (LangGraph) 启动完成")
     yield
     scheduler.shutdown()
-    shutdown_checkpointer()
+    await shutdown_checkpointer()
     logger.info("OSINT Hunter 关闭")
 
 
