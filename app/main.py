@@ -39,6 +39,7 @@ from app.database.crud import (
     update_crawl_schedule, delete_crawl_schedule, mark_crawl_schedule_run,
     get_briefing_schedules, get_briefing_schedule, create_briefing_schedule,
     update_briefing_schedule, delete_briefing_schedule, mark_briefing_sent,
+    get_ioc_graph_data, get_intel_paginated,
 )
 from app.config import settings
 from app.scheduler import start_scheduler, scheduler
@@ -79,7 +80,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="OSINT Hunter - LangGraph Agent",
-    version="1.1.0",
+    version="1.2.0",
     lifespan=lifespan,
 )
 
@@ -271,7 +272,7 @@ async def health():
         "database": "ok" if db_ok else "error",
         "llm_api": "ok" if llm_ok else "error",
         "sources": _source_status_cache or {},
-        "version": "1.1.0",
+        "version": "1.2.0",
     }
 
 
@@ -298,34 +299,24 @@ async def intel_list_page(
     page: int = 1,
     limit: int = 20,
 ):
-    if search:
-        items = await search_intel_fts(search, limit=200)
-    else:
-        items = await get_recent_intel(limit=200)
-
-    if severity:
-        items = [i for i in items if i.severity == severity]
-    if source:
-        items = [i for i in items if i.source_name == source]
-
-    total = len(items)
-    total_pages = max(1, (total + limit - 1) // limit)
-    offset = (page - 1) * limit
-    page_items = items[offset:offset + limit]
+    result = await get_intel_paginated(
+        page=page, page_size=limit,
+        severity=severity, source=source, search=search,
+    )
 
     sources = await get_distinct_sources()
 
     return templates.TemplateResponse(request, "intel_list.html", {
         "active_page": "intel",
-        "items": page_items,
+        "items": result["items"],
         "sources": sources,
         "search": search or "",
         "severity": severity or "",
         "source_filter": source or "",
         "page": page,
         "page_size": limit,
-        "total": total,
-        "total_pages": total_pages,
+        "total": result["total"],
+        "total_pages": result["total_pages"],
     })
 
 
@@ -466,29 +457,31 @@ async def retry_task(task_id: str):
 
 @app.get("/api/v1/intel")
 async def list_intel(
-    limit: int = 50,
+    page: int = 1,
+    page_size: int = 50,
     severity: str | None = None,
     source: str | None = None,
     search: str | None = None,
 ):
-    if search:
-        items = await search_intel_fts(search, limit=limit)
-    else:
-        items = await get_recent_intel(limit=limit)
+    result = await get_intel_paginated(
+        page=page, page_size=page_size,
+        severity=severity, source=source, search=search,
+    )
 
-    if severity:
-        items = [i for i in items if i.severity == severity]
-    if source:
-        items = [i for i in items if i.source_name == source]
-
-    return [{
-        "id": i.id, "uid": i.uid, "title": i.title,
-        "summary": i.summary, "source_name": i.source_name,
-        "source_url": i.source_url, "severity": i.severity,
-        "confidence": i.confidence, "attack_type": i.attack_type,
-        "published_at": str(i.published_at) if i.published_at else None,
-        "created_at": str(i.created_at),
-    } for i in items[:limit]]
+    return {
+        "items": [{
+            "id": i.id, "uid": i.uid, "title": i.title,
+            "summary": i.summary, "source_name": i.source_name,
+            "source_url": i.source_url, "severity": i.severity,
+            "confidence": i.confidence, "attack_type": i.attack_type,
+            "published_at": str(i.published_at) if i.published_at else None,
+            "created_at": str(i.created_at),
+        } for i in result["items"]],
+        "total": result["total"],
+        "page": result["page"],
+        "page_size": result["page_size"],
+        "total_pages": result["total_pages"],
+    }
 
 
 @app.get("/api/v1/intel/{intel_id}")
@@ -531,6 +524,20 @@ async def trend_stats(days: int = 7):
 @app.get("/api/v1/stats/sources")
 async def source_stats():
     return await get_source_distribution()
+
+
+@app.get("/api/v1/graph/ioc")
+async def ioc_graph(limit: int = 200):
+    """IOC 关系图谱数据: 返回 nodes + edges 用于前端可视化。
+
+    图谱包含:
+      - IOC 节点 (IP/域名/URL/Hash/CVE)
+      - 攻击行为体节点
+      - 攻击类型节点
+      - 情报条目节点
+      - 边: 包含关系、归属关系、跨源关联
+    """
+    return await get_ioc_graph_data(limit=limit)
 
 
 # ═══ API: 调度管理 ═══

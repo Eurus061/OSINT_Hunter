@@ -8,10 +8,11 @@ LangGraph StateGraph — 威胁情报流水线核心编排
 """
 
 import logging
+from pathlib import Path
 from typing import Any
 
 from langgraph.graph import StateGraph, END
-from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 
 from app.state import AgentState
 from app.nodes.crawl_node import crawl_node
@@ -69,7 +70,13 @@ def build_graph() -> StateGraph:
 
 def create_app():
     workflow = build_graph()
-    return workflow.compile(checkpointer=MemorySaver())
+    data_dir = Path("data")
+    data_dir.mkdir(parents=True, exist_ok=True)
+    db_path = data_dir / "checkpoint.db"
+    checkpointer = SqliteSaver.from_conn_string(str(db_path))
+    # 首次使用需要初始化（后续调用为幂等）
+    checkpointer.setup()
+    return workflow.compile(checkpointer=checkpointer)
 
 
 graph_app = create_app()

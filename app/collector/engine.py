@@ -91,6 +91,8 @@ class ScraplingEngine:
         from app.collector.sources.fortiguard import FortiGuardSource
         from app.collector.sources.talosintelligence import TalosIntelligenceSource
         from app.collector.sources.unit42 import Unit42Source
+        from app.collector.sources.crtsh import CRTshSource
+        from app.collector.sources.shodan import ShodanSource
 
         from app.config import settings
 
@@ -106,6 +108,8 @@ class ScraplingEngine:
             "fortiguard": FortiGuardSource,
             "talosintelligence": TalosIntelligenceSource,
             "unit42": Unit42Source,
+            "crtsh": CRTshSource,
+            "shodan": ShodanSource,
         }
 
         if settings.sources_enabled:

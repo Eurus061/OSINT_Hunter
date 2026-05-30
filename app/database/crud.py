@@ -257,6 +257,47 @@ async def search_intel_fts(query: str, limit: int = 50) -> list[IntelItem]:
         return list(result.scalars().all())
 
 
+async def get_intel_paginated(
+    page: int = 1,
+    page_size: int = 20,
+    severity: str | None = None,
+    source: str | None = None,
+    search: str | None = None,
+) -> dict:
+    """真正的数据库层分页查询，支持过滤和全文搜索。
+
+    Returns:
+        {"items": [...], "total": int, "page": int, "page_size": int, "total_pages": int}
+    """
+    async with AsyncSessionLocal() as session:
+        # 构建基础查询
+        base = select(IntelItem)
+
+        if search:
+            base = base.where(func.intel_fts.match(search))
+        if severity:
+            base = base.where(IntelItem.severity == severity)
+        if source:
+            base = base.where(IntelItem.source_name == source)
+
+        # 先查总数
+        count_stmt = select(func.count()).select_from(base.subquery())
+        total = (await session.execute(count_stmt)).scalar() or 0
+
+        # 再查分页数据
+        offset = (page - 1) * page_size
+        data_stmt = base.order_by(desc(IntelItem.created_at)).offset(offset).limit(page_size)
+        items = list((await session.execute(data_stmt)).scalars().all())
+
+        return {
+            "items": items,
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "total_pages": max(1, (total + page_size - 1) // page_size),
+        }
+
+
 async def get_stats() -> dict:
     async with AsyncSessionLocal() as session:
         total_intel = (await session.execute(select(func.count(IntelItem.id)))).scalar() or 0
@@ -424,4 +465,126 @@ async def get_daily_briefing_data(date: str) -> dict:
             "top_iocs": top_iocs,
             "sources": sources,
             "trend_direction": trend_direction,
+        }
+
+
+async def get_ioc_graph_data(limit: int = 200) -> dict:
+    """Build IOC relationship graph data (nodes + edges) for visualization.
+
+    Returns graph data with:
+      - IOC nodes (IP, domain, URL, hash, CVE)
+      - Actor nodes (threat actors)
+      - IntelItem nodes (cross-source references)
+      - Edges: intel -> ioc, ioc -> ioc (shared across items)
+    """
+    async with AsyncSessionLocal() as session:
+        # 取最近的情报条目
+        items_result = await session.execute(
+            select(IntelItem).order_by(desc(IntelItem.created_at)).limit(limit)
+        )
+        items = list(items_result.scalars().all())
+
+        # 收集所有 IOCs
+        all_ioc_records: list[IOC] = []
+        ioc_by_intel: dict[str, list[IOC]] = {}
+        for item in items:
+            ioc_result = await session.execute(
+                select(IOC).where(IOC.intel_id == item.id)
+            )
+            iocs = list(ioc_result.scalars().all())
+            all_ioc_records.extend(iocs)
+            if iocs:
+                ioc_by_intel[item.id] = iocs
+
+        # 按 IOC 值聚合，发现跨源关联
+        value_to_nodes: dict[str, list[dict]] = {}
+        for ioc in all_ioc_records:
+            key = ioc.value.lower()
+            if key not in value_to_nodes:
+                value_to_nodes[key] = []
+            value_to_nodes[key].append({
+                "intel_id": ioc.intel_id,
+                "ioc_type": ioc.ioc_type,
+                "value": ioc.value,
+                "confidence": ioc.confidence,
+                "context": ioc.context or "",
+            })
+
+        nodes: list[dict] = []
+        edges: list[dict] = []
+        node_ids: set[str] = set()
+
+        def _add_node(nid: str, label: str, ntype: str, extra: dict | None = None):
+            if nid not in node_ids:
+                node_ids.add(nid)
+                node = {"id": nid, "label": label, "type": ntype}
+                if extra:
+                    node.update(extra)
+                nodes.append(node)
+
+        # 构建图
+        for item in items:
+            item_nid = f"intel:{item.id}"
+            _add_node(item_nid, item.title[:80] or item.id[:8],
+                      "intel", {"severity": item.severity, "source": item.source_name})
+
+            # 攻击组织节点
+            actors_json = item.actors_json or "[]"
+            try:
+                actors = json.loads(actors_json)
+            except (json.JSONDecodeError, TypeError):
+                actors = []
+            for actor in actors:
+                if isinstance(actor, str):
+                    actor_name = actor
+                else:
+                    actor_name = actor.get("name", str(actor))
+                actor_nid = f"actor:{actor_name}"
+                _add_node(actor_nid, actor_name, "actor")
+                edges.append({"source": actor_nid, "target": item_nid,
+                              "relation": "attributed_to"})
+
+            # attack_type 节点
+            atype = item.attack_type or ""
+            if atype:
+                atype_nid = f"attack_type:{atype}"
+                _add_node(atype_nid, atype, "attack_type")
+                edges.append({"source": item_nid, "target": atype_nid,
+                              "relation": "classified_as"})
+
+            # IOC 节点
+            item_iocs = ioc_by_intel.get(item.id, [])
+            for ioc in item_iocs:
+                ioc_nid = f"{ioc.ioc_type}:{ioc.value}"
+                _add_node(ioc_nid, ioc.value, ioc.ioc_type,
+                          {"confidence": ioc.confidence, "context": ioc.context})
+                edges.append({"source": item_nid, "target": ioc_nid,
+                              "relation": "contains"})
+
+        # 跨源关联：同一 IOC 出现在多个 intel 条目中
+        for value, occurrences in value_to_nodes.items():
+            if len(occurrences) >= 2:
+                ntype_ = occurrences[0]["ioc_type"]
+                ioc_nid = f"{ntype_}:{value}"
+                for occ in occurrences:
+                    item_nid = f"intel:{occ['intel_id']}"
+                    if item_nid in node_ids:
+                        edges.append({
+                            "source": ioc_nid, "target": item_nid,
+                            "relation": "cross_referenced",
+                            "weight": len(occurrences),
+                        })
+
+        # 统计
+        type_counts: dict[str, int] = {}
+        for n in nodes:
+            t = n["type"]
+            type_counts[t] = type_counts.get(t, 0) + 1
+
+        return {
+            "nodes": nodes,
+            "edges": edges,
+            "total_nodes": len(nodes),
+            "total_edges": len(edges),
+            "type_summary": type_counts,
         }
