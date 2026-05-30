@@ -8,6 +8,7 @@ zip.zip
 
 # Runtime data
 data/osint.db
+data/checkpoint.db
 data/checkpoints.db
 data/reports/
 data/logs/

@@ -28,7 +28,7 @@ from sqlalchemy import select, desc
 from sqlalchemy.orm import selectinload
 
 from app.state import make_initial_state
-from app.graph import graph_app, run_graph_and_finalize
+from app.graph import graph_app, run_graph_and_finalize, shutdown_checkpointer
 from app.database.models import init_db, Task, IntelItem
 from app.database.engine import AsyncSessionLocal
 from app.database.crud import (
@@ -75,6 +75,7 @@ async def lifespan(app: FastAPI):
     logger.info("OSINT Hunter (LangGraph) 启动完成")
     yield
     scheduler.shutdown()
+    shutdown_checkpointer()
     logger.info("OSINT Hunter 关闭")
 
 

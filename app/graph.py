@@ -8,6 +8,8 @@ LangGraph StateGraph — 威胁情报流水线核心编排
 """
 
 import logging
+import sqlite3
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +25,9 @@ from app.nodes.report_node import report_node
 from app.nodes.finish_node import finish_node
 
 logger = logging.getLogger(__name__)
+
+# 模块级资源管理器：确保 checkpointer 连接在应用生命周期内保持打开
+_exit_stack = ExitStack()
 
 
 async def run_graph_and_finalize(state: AgentState, config: dict[str, Any]) -> int:
@@ -73,10 +78,20 @@ def create_app():
     data_dir = Path("data")
     data_dir.mkdir(parents=True, exist_ok=True)
     db_path = data_dir / "checkpoint.db"
-    checkpointer = SqliteSaver.from_conn_string(str(db_path))
-    # 首次使用需要初始化（后续调用为幂等）
+
+    # 使用同步 sqlite3 连接 + ExitStack 管理生命周期
+    conn = sqlite3.connect(str(db_path), check_same_thread=False)
+    _exit_stack.callback(conn.close)
+    checkpointer = SqliteSaver(conn)
     checkpointer.setup()
+
     return workflow.compile(checkpointer=checkpointer)
+
+
+def shutdown_checkpointer():
+    """Clean up checkpointer resources on app shutdown."""
+    _exit_stack.close()
+    logger.info("[graph] Checkpointer 已关闭")
 
 
 graph_app = create_app()
